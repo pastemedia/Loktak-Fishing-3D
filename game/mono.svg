@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="432" viewBox="0 0 512 512">
+<g transform="translate(57 57) scale(.777)" fill="white">
+<path d="M151 220 A105 105 0 1 1 361 220 Q256 259 151 220"/>
+<path d="M80 231 Q250 304 432 231 Q389 319 260 312 Q119 308 80 231"/>
+<path stroke-width="15" stroke="white" stroke-linecap="round" d="M199 350L331 155"/>
+<path stroke-width="37" stroke="white" stroke-linecap="round" d="M177 383L210 336"/>
+<path stroke-width="10" stroke="white" stroke-linecap="round" d="M258 344H357M263 382H317"/>
+</g></svg>

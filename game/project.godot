@@ -1,0 +1,19 @@
+config_version=5
+[application]
+config/name="Loktak"
+config/icon="res://icon.svg"
+run/main_scene="res://Lake.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.03,0.11,0.13,1)
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+[rendering]
+anti_aliasing/quality/screen_space_aa=1
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+[physics]
+common/physics_ticks_per_second=30

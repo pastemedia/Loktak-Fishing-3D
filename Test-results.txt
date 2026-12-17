@@ -1,0 +1,73 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+OK touch start
+OK touch opens lake map
+OK touch selects open water
+OK zoom to selection
+OK restore map extent
+OK dry land rejected
+OK safe stop North marsh
+OK travel North marsh
+OK save northern coordinates
+OK safe stop Yangoi
+OK travel Yangoi
+OK safe stop West lake
+OK travel West lake
+OK safe stop Karang
+OK travel Karang
+OK safe stop Sendra
+OK travel Sendra
+OK safe stop Thanga
+OK travel Thanga
+OK safe stop Keibul Lamjao
+OK travel Keibul Lamjao
+OK wildlife refuge
+OK safe stop Khordak
+OK travel Khordak
+OK free travel
+OK scenic mode removes tackle and holds canoe
+OK scenic swipe rotates camera
+OK scenic tap exits
+OK return restores tackle
+OK stern stops before jetty
+OK rear camera and seated paddler
+OK blade dips outboard and leaves water
+OK casting returns to first person
+OK boat view resumes after cast
+OK first person view toggle
+OK shore and dock
+OK paddle and stop
+OK map aim at heading 0.0
+OK map aim at heading 1.4
+OK map aim at heading -1.6
+OK map aim at heading 3.14159265358979
+OK full charge hold
+OK charge cycles for second attempt
+OK reduced graphics
+OK full graphics
+OK cast guide predicts school
+OK cast matches preview
+OK fast bite at school
+OK pause freezes bite timer
+OK bite
+OK hook tap
+OK catch by managing tension
+OK new record and bonus
+OK next feeding spot in range
+OK keep
+OK phumdi edge is fishable and center blocks canoe
+OK sale, upgrade, reject duplicate and overspend
+OK persistent progress
+OK release
+OK short cast outside feeding spot
+OK ordinary bite timing
+OK hook grace period
+OK ordinary price
+OK invalid cast returns control
+OK v0.1 save loads
+OK late strike
+OK excess tension
+OK jetty obstruction
+OK basket limit
+OK backup recovery
+Failures: 0

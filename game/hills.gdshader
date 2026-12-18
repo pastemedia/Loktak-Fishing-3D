@@ -16,7 +16,7 @@ void vertex(){
    uv.x=(mod(floor(n*.5)+1.,360.)*9.+grid.x+.5)/3240.;
    h=mix(h,textureLod(profiles,uv,0.).r,.5);
   }
-  VERTEX.y=(h*.255+.0012*sin(n*2.5)+.001*sin(n*.64))*r*1.3;
+  VERTEX.y=(h*.255+.0012*sin(n*2.5)+.001*sin(n*.64))*r*1.57;
  }
  p=VERTEX;
 }
@@ -24,7 +24,7 @@ void fragment(){
  vec2 q=vec2(atan(p.z,p.x)*4.,p.y*.006);
  float ridge=texture(noise_tex,q+vec2(p.y*.005,0.)).r;
  float trees=texture(noise_tex,q*8.).r;
- vec3 distant=mix(vec3(.027,.057,.081),vec3(.129,.151,.17),smoothstep(380.,1100.,length(p)));
- vec3 c=distant*(.56+ridge*.6+trees*.23);
- ALBEDO=(c+vec3(.119,.084,.058)*exp(-max(p.y,0.)*.145))*(.03+.97*day);
+ vec3 distant=mix(vec3(.029,.084,.12),vec3(.17,.325,.53),smoothstep(380.,1100.,length(p)));
+ vec3 c=distant*(.49+ridge*.71+trees*.27);
+ ALBEDO=(c+vec3(.093,.147,.18)*exp(-max(p.y,0.)*.145))*(.03+.97*day);
 }

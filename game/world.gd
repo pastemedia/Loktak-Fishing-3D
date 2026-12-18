@@ -1,7 +1,68 @@
 extends Node3D
 const M=preload("res://model.gd")
 const Art=preload("res://art.gd")
+const Wet=preload("res://wetland.gd")
 const TILE=384
+const SPACING=112.
+var pens={}
+var pen_shapes=[]
+var groups={}
+func fisheries():
+ # All simulation and draw calls use identical crest samples, even before streaming.
+ for kind in 3:
+  var shape=PackedVector2Array()
+  for i in 81:shape.append(Wet.crest(i,kind))
+  pen_shapes.append(shape)
+ var scatter=RandomNumberGenerator.new()
+ scatter.seed=4592
+ var stops=preload("res://atlas.gd").STOPS.values()
+ for x in range(-54,47):
+  for y in range(-82,30):
+   var key=Vector2i(x,y)
+   var center=(Vector2(key)+Vector2(.5,.5))*SPACING+Vector2(scatter.randf_range(-5.,5.),scatter.randf_range(-5.,5.))
+   var dense=center.distance_to(Vector2(-620,-840))<2250 or center.distance_to(Vector2(-2800,1190))<1160
+   if scatter.randf()>(.71 if dense else .075) or shore(center) or refuge(center):continue
+   var size=scatter.randf_range(.76,1.08)
+   var radius=44.*size
+   var safe=true
+   for point in stops:
+    if center.distance_to(point)<radius+14.:safe=false
+   if not safe:continue
+   for i in 16:
+    var arm=Vector2.RIGHT.rotated(i*PI/8.)*radius
+    if blocked(center+arm,5.) or blocked(center+arm*.62,5.):
+     safe=false
+     break
+   if not safe:continue
+   var kind=scatter.randi_range(0,2)
+   var turn=scatter.randf_range(0,TAU)
+   var pen=[center,size,kind,turn]
+   pens[key]=pen
+   var k=sector(center)
+   if not groups.has(k):groups[k]=[]
+   groups[k].append(pen)
+func pen_hit(p,margin):
+ var key=Vector2i((p/SPACING).floor())
+ if not pens.has(key):return false
+ var pen=pens[key]
+ var q=(p-pen[0]).rotated(pen[3])/pen[1]
+ if q.length_squared()>pow(41.+margin,2):return false
+ var ellipse=Vector2(q.x/32.,q.y/[29.,24.,18.][pen[2]])
+ var offset=wrapf(ellipse.angle(),0.,TAU)
+ var index=clampi(roundi((offset-.29)*80./(TAU-.58)),0,80)
+ var shape=pen_shapes[pen[2]]
+ var width=1.58+margin/pen[1]
+ for i in range(maxi(0,index-3),mini(80,index+3)):
+  if Geometry2D.get_closest_point_to_segment(q,shape[i],shape[i+1]).distance_squared_to(q)<width*width:return true
+ return false
+func near_pens(p):
+ var found=[]
+ var cell=Vector2i((p/SPACING).floor())
+ for x in range(-1,2):
+  for y in range(-1,2):
+   var key=cell+Vector2i(x,y)
+   if pens.has(key):found.append(pens[key])
+ return found
 const SECTOR=256
 var land={}
 var park
@@ -107,6 +168,7 @@ func shore(p):
    return true
  return false
 func blocked(p,margin=1.):
+ if pen_hit(p,margin):return true
  if p.distance_squared_to(MOORING)<pow(3.35+margin,2):return true
  if shore(p):
   return true
@@ -117,6 +179,7 @@ func blocked(p,margin=1.):
    return true
  return false
 func habitat(p):
+ if pen_hit(p,6.):return 1
  for f in nearby(p):
   if p.distance_squared_to(Vector2(f.x,f.y))<pow(f.z+9,2):
    return 1
@@ -140,7 +203,12 @@ func patch(p,r):
  vegetation[key].append(disk)
 var vegetation={}
 func make_patch(p,r):
- place(3,v(p,-.11),r)
+ place(3,v(p,-.032),r)
+ for j in range(0,int(r*2.7)):
+  var edge=p+Vector2.RIGHT.rotated(j*2.39996)*(r*rng.randf_range(.92,1.19))
+  place(7,v(edge),rng.randf_range(.57,1.44),j*.8)
+ if int(abs(hash(p)))%4==0 or p==Vector2(55,-8):
+  place(8,v(p+Vector2(0,r*.78)),1.,.24)
  # Use existing blocked mats so the landing never obstructs a clear channel.
  var landmark=p==Vector2(55,-8)
  var shelter=landmark or (r>=10 and not refuge(p) and not Geometry2D.is_point_in_polygon(p,northern_marsh) and abs(hash(p))%13==0)
@@ -152,7 +220,7 @@ func make_patch(p,r):
   if shelter and t.distance_to(p)<5.2:continue
   var band=sin(t.x*.84+t.y*.33)*cos(t.y*.92)
   var height=(1.04+band*.49)*rng.randf_range(.58,1.48)
-  place(0,v(t,.045),height,rng.randf()*TAU)
+  place(0,v(t,.08),height,rng.randf()*TAU)
  if rng.randf()<.25:place(4,v(p-Vector2(r+.32,0)),1.,rng.randf()*TAU)
 func load_shore(data):
  park=polygon(data.park)
@@ -180,6 +248,26 @@ func load_sector(key):
  var root=Node3D.new()
  add_child(root)
  loaded[key]=root
+ for pen in groups.get(key,[]):
+  place(9+pen[2],v(pen[0]),pen[1],pen[3])
+  for j in range(0,81,2):
+   var pt=pen[0]+pen_shapes[pen[2]][j].rotated(-pen[3])*pen[1]
+   place(0,v(pt,.16),rng.randf_range(.36,.78),j)
+   if j%8==0:place(7,v(pt.lerp(pen[0],.066)),1.1,j)
+ # Raise connected wooded land behind flat village banks.
+ for dx in [64,192]:
+  for dy in [64,192]:
+   var c=Vector2(key)*SECTOR+Vector2(dx,dy)
+   if c.length()>4400 or not shore(c) or refuge(c):continue
+   for r in [104.,71.,43.,24.]:
+    var inland=true
+    for j in 16:
+     if not shore(c+Vector2.RIGHT.rotated(j*PI/8.)*r):
+      inland=false
+      break
+    if inland:
+     place(15,v(c,.55),r,rng.randf()*TAU)
+     break
  for line in banks.get(key,[]):
   var a=line[0]
   var b=line[1]
@@ -201,10 +289,14 @@ func load_sector(key):
     place(1,v(t,.5),zoom,heading)
     place(5,v(t,.5),zoom,heading)
    if j%20==0 and cover==50 and rng.randf()<.6 and shore(p+n*5) and not refuge(p):
-    place(2,v(p+n*5,.36),rng.randf_range(.9,1.32),atan2(-n.x,-n.y))
+    if rng.randf()<.35:place(2,v(p+n*5,.36),rng.randf_range(.9,1.32),atan2(-n.x,-n.y))
+    else:place(12+rng.randi_range(0,2),v(p+n*6,.6),rng.randf_range(.79,1.12),atan2(-n.x,-n.y))
  for disk in vegetation.get(key,[]):make_patch(Vector2(disk.x,disk.y),disk.z)
  for pos in [Vector2(10,16.7),Vector2(12,18.9),Vector2(14,6),Vector2(17,5),Vector2(20,22)]:
   if sector(pos)==key:place(4,v(pos),1.,rng.randf()*TAU)
+ for point in [Vector2(12,9),Vector2(15,8),Vector2(13,17),Vector2(20,18),Vector2(24,19),Vector2(30,21),Vector2(39,3)]:
+  if sector(point)==key:
+   for i in 5:place(7,v(point+Vector2(i*.51,sin(i*3.8)*.48)),.6+i*.09,i)
  flush(root)
 func stream(p):
  var next=sector(p)
@@ -229,10 +321,10 @@ func flush(root):
    mm.set_instance_transform(i,batch[key][i])
   var inst=MultiMeshInstance3D.new()
   inst.multimesh=mm
-  inst.visibility_range_end=[126,380,390,430,92,390,350][key.z]
+  inst.visibility_range_end=[126,380,510,530,92,390,440,58,230,525,525,525,490,490,490,680][key.z]
   root.add_child(inst)
-  if key.z in [1,2,3,6]:reflect_object(inst,180,root)
-  if key.z in [0,4,5]:inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if key.z in [1,2,3,6,8,9,10,11,12,13,14,15]:reflect_object(inst,310 if key.z>=9 else 180,root)
+  if key.z in [0,4,5,7,9,10,11,15]:inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  batch.clear()
 func _ready():
  mirror.shader=preload("res://reflection.gdshader")
@@ -279,13 +371,19 @@ func _ready():
  sea.material_override=water
  add_child(sea)
  var mat=M.new()
- mat.ball(Vector3.ZERO,Vector3(1,.066,1),Color("51492a"),14)
+ mat.ball(Vector3.ZERO,Vector3(1,.066,1),Color("5b7927"),14)
  meshes=[Art.grass().mesh(),Art.tree().mesh(),Art.hut().mesh(),mat.mesh(),Art.lotus().mesh(),Art.crown(),Art.phum_shelter().mesh()]
+ meshes.append(Wet.hyacinth())
+ meshes.append(Wet.stakes())
+ for i in 3:meshes.append(Wet.enclosure(i))
+ for i in 3:meshes.append(Wet.house(i))
+ meshes.append(Wet.knoll())
  meshes[2].surface_set_material(0,hut_surface)
  var grass=ShaderMaterial.new()
  grass.shader=preload("res://reeds.gdshader")
  meshes[0].surface_set_material(0,grass)
  load_shore(data)
+ fisheries()
  var dock=M.new()
  for j in 52:
   dock.box(Vector3(0,.49,j*.29),Vector3(2.7,.13,.278),Color("b48452")*rng.randf_range(.63,1.))

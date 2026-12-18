@@ -29,7 +29,7 @@ const SAVE="user://loktak.json"
 var loaded_save=false
 var recovered=false
 func fresh():
- data={"version":1,"money":0,"basket":[],"gear":[],"best":{},"hour":5.5,"x":6.,"z":13.,"yaw":-PI/2,"bait":0,"lang":0,"sound":true,"scale":1.,"day":1,"count":0,"weather":0}
+ data={"version":1,"money":0,"basket":[],"gear":[],"best":{},"hour":9.15,"x":6.,"z":13.,"yaw":-PI/2,"bait":0,"lang":0,"sound":true,"scale":1.,"day":1,"count":0,"weather":0}
  reset()
 func _init():
  fresh()

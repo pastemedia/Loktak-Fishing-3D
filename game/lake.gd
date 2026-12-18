@@ -27,6 +27,14 @@ var prize
 var craft=preload("res://boat.gd").new()
 var boat_view=false
 var outside=false
+var aerial=false
+var az=0.
+var tilt=-.68
+func overhead():
+ aerial=true
+ az=yaw+look
+ tilt=-.68
+ ui.screen("scenic")
 var grip
 var playing_fish
 var cue
@@ -119,6 +127,23 @@ func _ready():
   await get_tree().create_timer(.35).timeout
   await RenderingServer.frame_post_draw
   get_viewport().get_texture().get_image().save_png("/tmp/play.png")
+  if "--wetland" in OS.get_cmdline_user_args():
+   set_process(false)
+   for view in ["channel","above","evening","marsh"]:
+    if view=="marsh":travel_to(Vector2(-2600,-13700))
+    if view=="above":overhead()
+    else:ui.screen("scenic")
+    ui.root.visible=false
+    fish.data.hour=18.24 if view=="evening" else 10.1
+    fish.data.weather=0
+    look=0.
+    pitch=-.12
+    az=-PI/2.
+    _process(.033)
+    for i in 4:await RenderingServer.frame_post_draw
+    get_viewport().get_texture().get_image().save_png("/tmp/"+view+".png")
+   get_tree().quit()
+   return
   if "--atlas" in OS.get_cmdline_user_args():
    set_process(false)
    ui.screen("atlas")
@@ -352,8 +377,12 @@ func _unhandled_input(e):
   if e is InputEventScreenDrag or e is InputEventMouseMotion:
    var index=e.index if e is InputEventScreenDrag else -1
    if fingers.has(index):
-    look=wrapf(look-e.relative.x*.003,-PI,PI)
-    pitch=clamp(pitch-e.relative.y*.0025,-.94,1.25)
+    if aerial:
+     az=wrapf(az-e.relative.x*.003,-PI,PI)
+     tilt=clamp(tilt-e.relative.y*.0025,-1.48,-.23)
+    else:
+     look=wrapf(look-e.relative.x*.003,-PI,PI)
+     pitch=clamp(pitch-e.relative.y*.0025,-.94,1.25)
   return
  if ui.page!="play":return
  if e is InputEventKey and not e.echo and e.keycode==KEY_SPACE:
@@ -471,9 +500,12 @@ func _process(dt):
  audio.volume_db=-2+abs(travel)*1.1+float(d.weather==2)*5
  body.rotation=Vector3(.008*sin(clock*1.43),yaw,.013*sin(clock*1.18)+.023*craft.lean)
  body.position.y=.025*sin(clock*1.72)
- outside=fish.state==F.IDLE and (boat_view or ui.page=="home")
+ outside=fish.state==F.IDLE and (aerial or boat_view or ui.page=="home")
  craft.stroke(outside)
- if outside:
+ if aerial:
+  camera.rotation=Vector3(tilt,az-yaw,0)
+  camera.position=Vector3.UP*129.+camera.basis.z*65.
+ elif outside:
   var orbit=clamp(pitch,-.88,-.074)
   camera.rotation=Vector3(orbit,look,0)
   var wide=smoothstep(.23,1.28,abs(wrapf(look,-PI,PI)))

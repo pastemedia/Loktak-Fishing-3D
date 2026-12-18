@@ -41,6 +41,10 @@ func map_at(center):
    var delta=(Vector2(disk.x,disk.y)-cached_center)*scale_m
    if delta.length()<radius:
     disks.append(Vector3(delta.x,delta.y,min(radius-delta.length(),disk.z*scale_m)))
+  for pen in g.lake.near_pens(cached_center):
+   for point in g.lake.pen_shapes[pen[2]]:
+    var q=(pen[0]+point.rotated(-pen[3])*pen[1]-cached_center)*scale_m
+    if q.length()<radius-2:disks.append(Vector3(q.x,q.y,2.7))
  draw_circle(center,radius+6,Color("05232ccb"),true,-1,true)
  draw_circle(center,radius,Color("19606a"),true,-1,true)
  for island in islands:

@@ -88,6 +88,26 @@ func run():
  check(g.look!=old_look and ui.page=="scenic","scenic swipe rotates camera")
  tap(Vector2(671,277))
  check(ui.page=="pause","scenic tap exits")
+ tap(Vector2(765,545))
+ g._process(.033)
+ check(g.aerial and g.camera.position.y>100. and ui.page=="scenic","aerial lake view")
+ tap(Vector2(671,277))
+ g._process(.033)
+ check(not g.aerial and g.camera.position.y<4.,"return to water level")
+ var paths=[]
+ var aligned=true
+ for pen in g.lake.pens.values():
+  var path=[]
+  for q in g.lake.pen_shapes[pen[2]]:
+   var at=pen[0]+q.rotated(-pen[3])*pen[1]
+   path.append([at.x,at.y])
+   if not g.lake.pen_hit(at,.1):aligned=false
+  paths.append(path)
+ check(paths.size()>30 and aligned,"enclosure geometry matches collision")
+ var geometry=FileAccess.open("/tmp/loktak-pens.json",FileAccess.WRITE)
+ geometry.store_string(JSON.stringify(paths))
+ geometry.close()
+ print("Enclosures ",paths.size())
  g.play()
  g._process(.04)
  check(g.grip.visible and g.rod[0].visible,"return restores tackle")

@@ -69,6 +69,7 @@ func screen(name):
   game.halt()
   game.save()
  if name in ["settings","journal","confirm"] and name!=page:previous=page
+ if name!="scenic":game.aerial=false
  page=name
  game.stick=Vector2.ZERO
  game.fingers.clear()
@@ -110,7 +111,8 @@ func screen(name):
    button("Journal",x+30,267,380,68,screen.bind("journal"))
    button("Settings",x+30,348,380,68,screen.bind("settings"))
    button("Return to jetty",x+30,429,380,68,return_home)
-   button("Lake view",x+30,510,380,68,screen.bind("scenic")).disabled=f.state!=F.IDLE
+   button("Lake view",x+30,510,235,68,screen.bind("scenic")).disabled=f.state!=F.IDLE
+   button("Aerial",x+276,510,134,68,game.overhead,false,19).disabled=f.state!=F.IDLE
    button("Save and exit",x+30,591,380,68,exit_menu)
   "scenic":
    game.anchored=true

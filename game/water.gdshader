@@ -3,6 +3,7 @@ render_mode unshaded, cull_disabled, depth_draw_always;
 #include "res://light.gdshaderinc"
 uniform sampler2D noise_tex:repeat_enable,filter_linear_mipmap;
 uniform sampler2D scene:hint_screen_texture,filter_linear,repeat_disable;
+uniform float aerial;
 uniform vec2 bob;
 uniform vec4 wake;
 uniform vec3 blade;
@@ -52,6 +53,8 @@ void fragment(){
  float shade=1.-smoothstep(.025,.47,dot(mirror,vec3(.25,.65,.1)));
  c=mix(c,mirror,.024+.87*shade*max(.15,fresnel)*(.36+.64*day));
  c+=mix(vec3(.18,.23,.33),vec3(1.,.59,.22),day)*(.12*pow(s,26.)+.39*pow(s,680.)+5.6*pow(s,4400.))*(1.-shade*.8);
+ c=mix(c,mix(deep,sky,.15+.19*fresnel),.63*aerial);
+ c*=mix(vec3(1.),vec3(.76,.91,1.03),noon*(1.-rain));
  float bubbles=rings(distance(p,shoal),.57)+rings(distance(p,shoal+vec2(.27,.6)),.83);
  ALBEDO=c+vec3(.11)*blade.z*rings(dip*2.9+n.x*.21,1.53)+vec3(.5)*wave*abs(n.x)+vec3(.85,1.,.94)*(.54*rings(l,.81)+bubbles*.88);
  ALPHA=1.;

@@ -1,12 +1,20 @@
-# Loktak · Thanga 0.5
+# Loktak · Wetlands 0.8 preview
 
-[Download the Android APK](https://github.com/pastemedia/Loktak-Fishing-3D/releases/download/v0.5/Loktak-0.5.apk) · [Release notes](https://github.com/pastemedia/Loktak-Fishing-3D/releases/tag/v0.5)
+[Previous v0.5 APK](https://github.com/pastemedia/Loktak-Fishing-3D/releases/download/v0.5/Loktak-0.5.apk) · [Release notes](https://github.com/pastemedia/Loktak-Fishing-3D/releases/tag/v0.5)
 
 An offline, landscape fishing prototype for ARM64 Android. The included APK is a debug-signed test build. Android 10 or later with Vulkan is recommended. The stock export template declares API 24 as its installation minimum. No Play Store or production signing credentials are included.
 
+## Wetlands graphics preview
+
+Download the Loktak-Wetlands-Android artifact from the [single-canoe build](https://github.com/pastemedia/Loktak-Fishing-3D/actions/workflows/canoe.yml). Extract the APK and install it on ARM64 Android. This debug preview uses its own application ID and save, separate from Voyage and the v0.5 release.
+
+From the pause menu, select Aerial to survey the fishing enclosures or Lake view to look around at water level. Swipe to turn or tilt the view. Tap to return. The canoe remains anchored. The opening time for a new game is 09:09. Daylight, dusk, mist and rain change the reflected sky and appearance of the water.
+
+The photos informed 3D vegetation, bamboo stakes, village architecture, hill shapes, water colour and the arrangement of circular, oval and rounded rectangular athaphums. These features are modeled interpretations. The original photographs are not packaged in the game. Each new fishing enclosure has a break in the rim. Use the minimap to find its entrance. The placement is deterministic so the same enclosures reload as you travel.
+
 ## Play
 
-Install the APK on a compatible Android phone. If you have 0.1, 0.2, 0.3 or 0.4, install over the previous build to keep local progress. Uninstalling deletes the save. Android may ask for permission to install this file. Under Settings, switch languages, mute sound or use 75% graphics to lower the 3D rendering resolution and turn off nearby mirrored geometry, anti-aliasing and directional shadows.
+Use the same app ID and signing certificate when installing an update to keep progress. Uninstalling deletes the save. Android may ask for permission to install this file. Under Settings, switch languages, mute sound or use 75% graphics to lower the 3D rendering resolution and turn off nearby mirrored geometry, anti-aliasing and directional shadows.
 
 1. Choose Begin journey or Continue. Drag upward on the left to paddle and sideways to turn. Swipe the right side to look around. Look ahead restores the forward view. Tap Anchor to stop. On desktop, arrow keys steer, mouse drag changes direction and Space operates the rod.
 2. The north-up map shows the canoe in white, the jetty in gold and feeding fish in turquoise. Tap the map to turn the camera toward the feeding spot. Paddle to explore or fish from your starting point.
@@ -56,6 +64,7 @@ Open game/project.godot in Godot 4.7.2. All meshes and sounds are generated loca
 
     godot --headless --path game --import
     sh tools/test.sh
+    python3 tools/check_lake.py --pens  # Shapely 2.1+ after the Linux test run
     godot --path game
 
 Use Godot's matching Android export templates, an Android SDK with platform tools and build tools 36, and a configured JDK and debug keystore. Run

@@ -29,11 +29,11 @@ var boat_view=false
 var outside=false
 var aerial=false
 var az=0.
-var tilt=-.68
+var tilt=-1.02
 func overhead():
  aerial=true
  az=yaw+look
- tilt=-.68
+ tilt=-1.02
  ui.screen("scenic")
 var grip
 var playing_fish
@@ -132,11 +132,13 @@ func _ready():
    for view in ["channel","above","evening","marsh"]:
     if view=="marsh":travel_to(Vector2(-2600,-13700))
     if view=="above":overhead()
-    else:ui.screen("scenic")
+    else:
+     aerial=false
+     ui.screen("scenic")
     ui.root.visible=false
     fish.data.hour=18.24 if view=="evening" else 10.1
     fish.data.weather=0
-    look=0.
+    look=PI if view=="evening" else 0.
     pitch=-.12
     az=-PI/2.
     _process(.033)
@@ -379,7 +381,7 @@ func _unhandled_input(e):
    if fingers.has(index):
     if aerial:
      az=wrapf(az-e.relative.x*.003,-PI,PI)
-     tilt=clamp(tilt-e.relative.y*.0025,-1.48,-.23)
+     tilt=clamp(tilt-e.relative.y*.0025,-1.5,-.95)
     else:
      look=wrapf(look-e.relative.x*.003,-PI,PI)
      pitch=clamp(pitch-e.relative.y*.0025,-.94,1.25)
@@ -504,7 +506,7 @@ func _process(dt):
  craft.stroke(outside)
  if aerial:
   camera.rotation=Vector3(tilt,az-yaw,0)
-  camera.position=Vector3.UP*129.+camera.basis.z*65.
+  camera.position=Vector3.UP*95.+camera.basis.z*46.
  elif outside:
   var orbit=clamp(pitch,-.88,-.074)
   camera.rotation=Vector3(orbit,look,0)
@@ -514,7 +516,7 @@ func _process(dt):
  else:
   camera.position=Vector3(0,1.134,.53)
   camera.rotation=Vector3(pitch,look,0)
- lake.update_view(body.position,clock,d.hour,d.weather)
+ lake.update_view(body.position,clock,d.hour,d.weather,aerial)
  tackle()
  if is_instance_valid(prize):prize.rotation.y=.38*sin(clock*1.8)
 func boat_fits(center,heading):

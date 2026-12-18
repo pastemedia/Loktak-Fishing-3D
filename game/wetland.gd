@@ -114,3 +114,18 @@ static func knoll():
     m.ball(p+Vector3.UP*size*.58,Vector3(size,size*m.rnd(.93,1.82),size),col,5)
   last=row
  return m.mesh()
+
+# Small interlocking patches of free-floating plants. Canoes can push through them.
+static func drift():
+ var m=M.new(221)
+ for j in 35:
+  var angle=j*2.39996
+  var spread=sqrt(float(j)/35.)
+  var center=Vector3(sin(angle)*spread,.029+m.rnd(0.,.02),cos(angle)*spread*.47)
+  var radius=m.rnd(.06,.21)
+  var c=Color("345b20").lerp(Color("9eb331"),m.rnd(.0,.86))
+  for k in 6:
+   var a=Vector3.RIGHT.rotated(Vector3.UP,k*PI/3.)
+   var b=a.rotated(Vector3.UP,PI/3.)
+   m.tri(center+Vector3.UP*.043,center+a*radius,center+b*radius,c*m.rnd(.67,1.16))
+ return m.mesh()

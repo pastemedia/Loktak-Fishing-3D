@@ -222,6 +222,7 @@ func make_patch(p,r):
   var height=(1.04+band*.49)*rng.randf_range(.58,1.48)
   place(0,v(t,.08),height,rng.randf()*TAU)
  if rng.randf()<.25:place(4,v(p-Vector2(r+.32,0)),1.,rng.randf()*TAU)
+var meadow=ShaderMaterial.new()
 func load_shore(data):
  park=polygon(data.park)
  northern_marsh=polygon(data.north)
@@ -241,13 +242,28 @@ func load_shore(data):
   if not banks.has(key):banks[key]=[]
   banks[key].append([a,b,Vector2(line[4],line[5]),int(line[6])])
   terrain.quad(v(a,-1),v(b,-1),v(b,.62),v(a,.62),Color("604628"))
- reflect_object(terrain.node(self),350)
+ var ground=terrain.node(self)
+ ground.material_override=meadow
+ reflect_object(ground,350)
  for disk in data.patches:patch(Vector2(disk[0],disk[1]),disk[2])
 func load_sector(key):
  rng.seed=hash(key)^824
  var root=Node3D.new()
  add_child(root)
  loaded[key]=root
+ # Short drifts break up the open water without adding collision barriers.
+ var vegetation_rng=RandomNumberGenerator.new()
+ vegetation_rng.seed=hash(key)^917
+ for i in 20:
+  var pt=Vector2(key)*SECTOR+Vector2(vegetation_rng.randf(),vegetation_rng.randf())*SECTOR
+  if shore(pt) or pt.length()<24:continue
+  var wet=refuge(pt) or Geometry2D.is_point_in_polygon(pt,northern_marsh)
+  var orientation=sin(pt.y*.017)+.41
+  for j in (10 if wet else 5):
+   var offset=Vector2(j*vegetation_rng.randf_range(1.4,3.2),vegetation_rng.randf_range(-1.6,1.6)).rotated(-orientation)
+   var size=vegetation_rng.randf_range(.53,3.1 if wet else 2.32)
+   place(16,v(pt+offset),size,orientation)
+   if j%3==0:place(7,v(pt+offset),.7,orientation)
  for pen in groups.get(key,[]):
   place(9+pen[2],v(pen[0]),pen[1],pen[3])
   for j in range(0,81,2):
@@ -294,6 +310,15 @@ func load_sector(key):
  for disk in vegetation.get(key,[]):make_patch(Vector2(disk.x,disk.y),disk.z)
  for pos in [Vector2(10,16.7),Vector2(12,18.9),Vector2(14,6),Vector2(17,5),Vector2(20,22)]:
   if sector(pos)==key:place(4,v(pos),1.,rng.randf()*TAU)
+ for origin in [Vector2(-2600,-13700),Vector2(-1800,-8790),Vector2(4430,3830),Vector2(6,13)]:
+  for i in range(7):
+   var pt=origin+Vector2(14.+i*5.,(-1. if i%2 else 1.)*(6.+i*1.6))
+   if sector(pt)==key and not shore(pt):
+    for j in 6:
+     var at=pt+Vector2(j*.84,cos(j*.92))
+     place(16,v(at),1.3+i*.13,i*.57)
+     place(7,v(at),.86,i)
+    if i%3==0:place(4,v(pt),.88,i*.4)
  for point in [Vector2(12,9),Vector2(15,8),Vector2(13,17),Vector2(20,18),Vector2(24,19),Vector2(30,21),Vector2(39,3)]:
   if sector(point)==key:
    for i in 5:place(7,v(point+Vector2(i*.51,sin(i*3.8)*.48)),.6+i*.09,i)
@@ -321,10 +346,10 @@ func flush(root):
    mm.set_instance_transform(i,batch[key][i])
   var inst=MultiMeshInstance3D.new()
   inst.multimesh=mm
-  inst.visibility_range_end=[126,380,510,530,92,390,440,58,230,525,525,525,490,490,490,680][key.z]
+  inst.visibility_range_end=[126,380,510,530,92,390,440,58,230,525,525,525,490,490,490,680,395][key.z]
   root.add_child(inst)
   if key.z in [1,2,3,6,8,9,10,11,12,13,14,15]:reflect_object(inst,310 if key.z>=9 else 180,root)
-  if key.z in [0,4,5,7,9,10,11,15]:inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  if key.z in [0,4,5,7,9,10,11,15,16]:inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  batch.clear()
 func _ready():
  mirror.shader=preload("res://reflection.gdshader")
@@ -378,6 +403,10 @@ func _ready():
  for i in 3:meshes.append(Wet.enclosure(i))
  for i in 3:meshes.append(Wet.house(i))
  meshes.append(Wet.knoll())
+ meshes.append(Wet.drift())
+ meadow.shader=preload("res://ground.gdshader")
+ meadow.set_shader_parameter("noise_tex",noise)
+ meshes[15].surface_set_material(0,meadow)
  meshes[2].surface_set_material(0,hut_surface)
  var grass=ShaderMaterial.new()
  grass.shader=preload("res://reeds.gdshader")
@@ -437,7 +466,9 @@ func _ready():
  rain_node.draw_pass_1.size=Vector3(.007,.19,.007)
  rain_node.visibility_aabb=AABB(Vector3(-12,-12,-12),Vector3.ONE*24)
  add_child(rain_node)
-func update_view(p,time,hour,weather):
+func update_view(p,time,hour,weather,aerial=false):
+ $Hills.visible=not aerial
+ water.set_shader_parameter("aerial",float(aerial))
  water.set_shader_parameter("shoal",shoal)
  sea.position=Vector3(p.x,0,p.z)
  stream(Vector2(p.x,p.z))
@@ -475,9 +506,9 @@ func update_view(p,time,hour,weather):
   shader.set_shader_parameter("sun",sun)
  $Hills.material_override.set_shader_parameter("day",day)
  env.fog_light_color=horizon
- env.fog_density=[.00087,.004,.0025][weather]
+ env.fog_density=[.00049,.0031,.0022][weather]*(.29 if aerial else 1.)
  light.position=p+Vector3(sun.x,max(.34,sun.y),.2)
  light.look_at(p)
  light.light_energy=day*(.35 if weather==2 else 1.14)
  light.light_color=Color("ffcd89").lerp(Color.WHITE,noon)
- env.ambient_light_energy=.27+.34*day
+ env.ambient_light_energy=.18+.26*day

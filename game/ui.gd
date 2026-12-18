@@ -65,6 +65,9 @@ func button(s,x,y,w,h,cb,primary=false,sz=22):
  if cb.is_valid():b.pressed.connect(cb)
  return put(b,x,y,w,h)
 func screen(name):
+ if page=="play" and name!="play":
+  game.halt()
+  game.save()
  if name in ["settings","journal","confirm"] and name!=page:previous=page
  page=name
  game.stick=Vector2.ZERO
@@ -208,7 +211,11 @@ func finish(keep):
  game.prize.queue_free()
  game.play()
 func anchor():
- game.anchored=not game.anchored
+ if not game.anchored:
+  game.halt()
+  game.save()
+  return
+ game.anchored=false
  if not game.anchored:notice("Drag left to paddle   ·   Swipe right side to look")
 func bait():
  f.data.bait=(f.data.bait+1)%3
@@ -228,6 +235,9 @@ func hud():
  tools.market=button("Market",right-201,109,162,62,screen.bind("market"))
  tools.atlas=button("Lake map",41,297,167,60,screen.bind("atlas"),false,19)
  tools.view=button("Boat view",41,227,167,60,game.swap_view,false,19)
+ tools.cruise=button("",right-230,316,187,66,game.cruise,false,19)
+ tools.distance=label("",right-280,192,238,54,20,GOLD,true)
+ tools.distance.add_theme_stylebox_override("normal",style(GLASS))
  tools.anchor=button("",50,608,174,72,anchor)
  tools.bait=button("",right-230,398,187,66,bait)
  tools.center=button("Look ahead",241,608,175,72,center_view,false,20)
@@ -259,6 +269,12 @@ func refresh():
  tools.info.text="%02d:%02d   ·   %s   ·   %s"%[int(d.hour),int(d.hour*60)%60,compass,t(["Clear","Mist","Rain"][d.weather])]
  tools.wallet.text="₹%d    ·    %s  %d/%d"%[d.money,t("Basket"),d.basket.size(),f.capacity()]
  tools.market.visible=idle and game.pos().distance_to(Vector2(0,13))<21.
+ tools.cruise.visible=idle
+ tools.cruise.text=t("Stop" if game.cruising else "Auto paddle")
+ tools.distance.visible=idle and game.waypoint!=null
+ if tools.distance.visible:
+  var dist=game.pos().distance_to(game.waypoint)
+  tools.distance.text=t("Goal")+"  ·  "+("%.2f km"%(dist/1000.) if dist>=1000 else "%d m"%roundi(dist))
  tools.view.visible=idle
  tools.atlas.visible=idle
  tools.view.text=t("First person" if game.boat_view else "Boat view")

@@ -13,6 +13,7 @@ var target
 var title
 var info
 var go
+var pin
 var zoom=1.
 var origin=HOME
 var press
@@ -32,11 +33,13 @@ func setup(owner):
   i+=1
  title=ui.label("",x,452,470,44,26,ui.GOLD,true)
  info=ui.label("",x,496,470,42,18)
- ui.button("Back",x+24,569,148,76,game.play)
- go=ui.button("Travel",x+184,569,261,76,depart,true,24)
+ ui.button("Back",x+16,569,105,76,game.play,false,18)
+ pin=ui.button("Mark",x+130,569,141,76,mark,true,19)
+ go=ui.button("Travel",x+280,569,174,76,depart,false,19)
  ui.button("+",position.x+16,47,58,58,magnify.bind(2.),false,30)
  ui.button("−",position.x+16,113,58,58,magnify.bind(.5),false,30)
- choose(game.pos(),"Your boat")
+ if game.waypoint!=null:choose(game.waypoint,"Goal")
+ else:choose(game.pos(),"Your boat")
 func magnify(factor):
  zoom=clampf(zoom*factor,1.,16.)
  if zoom==1.:origin=HOME
@@ -53,6 +56,10 @@ func choose(p,label):
    target=dest
    break
  go.disabled=target==null or target.distance_to(game.pos())<3.
+ var clear=game.waypoint!=null and target==game.waypoint
+ pin.text=ui.t("Clear goal" if clear else "Mark")
+ pin.disabled=go.disabled and not clear
+ pin.modulate=Color("86a4a8") if pin.disabled else Color.WHITE
  go.modulate=Color("86a4a8") if go.disabled else Color.WHITE
  title.text=ui.t(label if target!=null else "Choose open water")
  info.text=""
@@ -60,6 +67,11 @@ func choose(p,label):
   info.text="%.2f km"%[target.distance_to(game.pos())*.001]
   if game.lake.refuge(target):info.text+="   ·   "+ui.t("No fishing")
  queue_redraw()
+func mark():
+ if pin.disabled:return
+ game.waypoint=null if target==game.waypoint else target
+ game.play()
+ if game.waypoint!=null:ui.notice("Follow the gold pin · Steer around land")
 func depart():
  if not go.disabled:game.travel_to(target)
 func project(p):
@@ -118,6 +130,7 @@ func _draw():
   hits[stop]=rect
   draw_style_box(ui.style(ui.INK,12),rect)
   draw_string(ui.bold,q+Vector2(-84,7),ui.t(stop),HORIZONTAL_ALIGNMENT_CENTER,168,18,color)
+ if game.waypoint!=null:draw_circle(project(game.waypoint),6,ui.GOLD)
  if target!=null:draw_arc(project(target),12,0,TAU,36,ui.GOLD,3,true)
  var here=project(game.pos())
  var dir=Vector2(-sin(game.yaw),-cos(game.yaw))

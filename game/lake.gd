@@ -10,6 +10,10 @@ var camera=Camera3D.new()
 var body=Node3D.new()
 var clock=0.
 var travel=0.
+var cruising=false
+var waypoint=null
+var last_saved=Vector2.INF
+var saved_heading=0.
 var yaw=-PI/2
 var look=0.
 var pitch=-.15
@@ -46,7 +50,7 @@ func _ready():
  Engine.max_fps=30
  get_tree().auto_accept_quit=false
  get_tree().quit_on_go_back=false
- started=FileAccess.file_exists(F.SAVE)
+ started=fish.loaded_save
  add_child(lake)
  add_child(body)
  body.add_child(craft)
@@ -213,19 +217,52 @@ func sound(kind):
   s.loop_end=length
  return s
 func restore():
- boat_view=false
+ cruising=false
+ waypoint=null
  recenter=false
  var d=fish.data
+ boat_view=d.get("boat_view",false)
+ var mark=d.get("waypoint",[])
+ if mark is Array and mark.size()==2:waypoint=Vector2(mark[0],mark[1])
  body.position=Vector3(d.x,0,d.z)
  yaw=d.yaw
  travel=0.
  craft.stop()
  anchored=true
- look=0.
- pitch=-.15
- if not boat_fits(pos(),yaw):dock()
+ look=d.get("look",0.)
+ pitch=d.get("pitch",-.15)
+ if not boat_fits(pos(),yaw):recover_position()
+ lake.stream(pos())
  lake.relocate_school(pos(),yaw)
  settings()
+func recover_position():
+ # Try another heading or the closest safe water before falling back to the jetty.
+ var original=pos()
+ for radius in [0.,.5,1.,2.,4.,8.,16.,32.,64.,128.]:
+  for i in (1 if radius==0. else 24):
+   var point=original+Vector2.RIGHT.rotated(TAU*i/24.)*radius
+   for change in [0.,PI/4.,-PI/4.,PI/2.]:
+    if boat_fits(point,yaw+change):
+     body.position=lake.v(point)
+     yaw+=change
+     return
+ dock()
+func halt():
+ cruising=false
+ anchored=true
+ travel=0.
+ stick=Vector2.ZERO
+ craft.stop()
+func cruise():
+ if fish.state!=F.IDLE:return
+ if cruising:
+  halt()
+  save()
+ else:
+  anchored=false
+  cruising=true
+  recenter=false
+  ui.notice("Steer left or right · Pull back to brake")
 func settings():
  get_viewport().scaling_3d_scale=fish.data.scale
  lake.set_detail(fish.data.scale>.8)
@@ -234,6 +271,8 @@ func pos():
  return Vector2(body.position.x,body.position.z)
 func travel_to(p):
  if fish.state!=F.IDLE or not boat_fits(p,-PI/2):return
+ waypoint=null
+ cruising=false
  recenter=false
  body.position=lake.v(p)
  yaw=-PI/2
@@ -246,6 +285,8 @@ func travel_to(p):
  lake.relocate_school(p,yaw)
  play()
 func dock():
+ waypoint=null
+ cruising=false
  recenter=false
  body.position=Vector3(6,0,13)
  yaw=-PI/2
@@ -261,15 +302,23 @@ func save():
  fish.data.x=body.position.x
  fish.data.z=body.position.z
  fish.data.yaw=yaw
- if not fish.save():ui.notice("Save failed")
+ fish.data.boat_view=boat_view
+ fish.data.look=look
+ fish.data.pitch=pitch
+ fish.data.waypoint=[] if waypoint==null else [waypoint.x,waypoint.y]
+ if fish.save():
+  last_saved=pos()
+  saved_heading=yaw
+  autosave=0.
+ else:ui.notice("Save failed")
 func play():
  started=true
  ui.screen("play")
  save()
 func _notification(what):
- if what==NOTIFICATION_APPLICATION_PAUSED:
-  save()
+ if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and started and is_node_ready():
   if ui.page=="play":ui.screen("pause")
+  else:save()
  if what==NOTIFICATION_WM_CLOSE_REQUEST:
   save()
   get_tree().quit()
@@ -374,10 +423,9 @@ func _process(dt):
    weather_time=randf_range(120,300)
    d.weather=[0,0,1,2].pick_random()
   autosave+=dt
-  if autosave>20:
-   save()
-   autosave=0.
   move(dt)
+  var moved=pos().distance_to(last_saved)>.05 or abs(yaw-saved_heading)>.005
+  if autosave>=20. or (moved and autosave>=2.):save()
   if recenter:
    look=lerp_angle(look,aim_angle,min(1.,dt*9))
    pitch=lerp(pitch,-.15,min(1.,dt*9))
@@ -453,7 +501,13 @@ func move(dt):
  if key.length()>0:anchored=false
  var axis=key if key.length()>0 else stick
  if fish.state!=F.IDLE:anchored=true
+ if cruising and axis.y>.22:
+  halt()
+  save()
+  return
+ if cruising:axis=Vector2(axis.x,-1.)
  if anchored:
+  cruising=false
   travel=0.
   craft.stop()
   return
@@ -472,10 +526,19 @@ func move(dt):
  var velocity=Vector2(-sin(yaw),-cos(yaw))*travel+Vector2(.11,sin(clock*.21)*.13)
  var p=pos()+velocity*dt
  if not boat_fits(p,yaw):
+  if cruising:
+   halt()
+   save()
+   ui.notice("Shore ahead · Turn or paddle back")
   travel=0.
- else:
-  body.position.x=p.x
-  body.position.z=p.y
+  return
+ body.position.x=p.x
+ body.position.z=p.y
+ if waypoint!=null and pos().distance_to(waypoint)<5.:
+  waypoint=null
+  halt()
+  save()
+  ui.notice("Arrived")
 func segment(o,a,b):
  o.position=a
  if a.distance_to(b)<.0001:return

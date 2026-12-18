@@ -52,7 +52,7 @@ func run():
   chart.select(stop)
   var dest=chart.STOPS[stop]
   check(chart.target==dest and not chart.go.disabled,"safe stop "+stop)
-  tap(Vector2(1060,607))
+  tap(Vector2(1140,607))
   g._process(.03)
   check(ui.page=="play" and g.pos().distance_to(dest)<1 and g.anchored and g.lake.loaded.size()<=25,"travel "+stop)
   if stop=="Keibul Lamjao":
@@ -64,6 +64,14 @@ func run():
    check(saved.data.z < -13000,"save northern coordinates")
   tap(Vector2(124,324))
  check(f.data.money==funds,"free travel")
+ var before=g.pos()
+ ui.tools.chart.select("North marsh")
+ tap(Vector2(984,604))
+ check(ui.page=="play" and g.pos()==before and g.waypoint==Vector2(-2600,-13700),"mark northern destination without jumping")
+ tap(Vector2(124,324))
+ tap(Vector2(984,604))
+ check(g.waypoint==null,"clear waypoint")
+ tap(Vector2(124,324))
  ui.tools.chart.select("Thanga")
  ui.tools.chart.depart()
  tap(Vector2(290,62))
@@ -246,6 +254,58 @@ func run():
  file.store_string("{}")
  file.close()
  check(F.new().owns(0),"backup recovery")
+ # Exercise the real movement integrator across a streaming boundary.
+ f.reset()
+ g.play()
+ var start=Vector2.ZERO
+ var course=0.
+ for origin in [Vector2(-3300,-4900),Vector2(-1800,-6500),Vector2(-1300,-4500),Vector2(200,-2050)]:
+  for i in 16:
+   var heading=i*TAU/16.
+   var clear=true
+   for j in range(0,430,3):
+    if not g.boat_fits(origin+Vector2(-sin(heading),-cos(heading))*j,heading):
+     clear=false
+     break
+   if clear:
+    start=origin
+    course=heading
+    break
+  if start!=Vector2.ZERO:break
+ check(start!=Vector2.ZERO,"find open cruising reach")
+ g.body.position=g.lake.v(start)
+ g.yaw=course
+ g.lake.stream(start)
+ var initial=g.lake.focus
+ tap(Vector2(1140,350))
+ check(g.cruising and not g.anchored,"auto paddle starts by touch")
+ for i in 1000:
+  g.move(.1)
+  g.lake.stream(g.pos())
+  if g.pos().distance_to(start)>380:break
+ check(g.pos().distance_to(start)>350 and g.lake.focus!=initial,"paddle across sectors without using travel")
+ g.waypoint=Vector2(-2600,-13700)
+ g.boat_view=true
+ g.look=.38
+ g.pitch=-.33
+ g.autosave=2.
+ g._process(.033)
+ var live=F.new()
+ check(Vector2(live.data.x,live.data.z).distance_to(g.pos())<.01,"moving checkpoint")
+ g._notification(Node.NOTIFICATION_APPLICATION_PAUSED)
+ var end=g.pos()
+ var final_yaw=g.yaw
+ check(ui.page=="pause" and not g.cruising,"background stops paddling")
+ g.dock()
+ f.data=F.new().data
+ g.restore()
+ check(g.pos().distance_to(end)<.01 and abs(g.yaw-final_yaw)<.001 and g.anchored,"reopen at exact mid-lake location and heading")
+ check(g.boat_view and abs(g.look-.38)<.001 and abs(g.pitch+.33)<.001 and g.waypoint==Vector2(-2600,-13700),"resume camera and destination")
+ g.play()
+ g.cruise()
+ g.stick=Vector2.DOWN
+ g.move(.033)
+ check(g.anchored and not g.cruising and g.travel==0,"pull back to brake")
  for page in ["home","settings","journal","market","pause","play"]:
   ui.screen(page)
   await process_frame

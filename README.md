@@ -14,7 +14,7 @@ Install the APK on a compatible Android phone. If you have 0.1, 0.2, 0.3 or 0.4,
 4. Hold the gold hook button. The projected landing ring shows range, and a red warning indicates an obstruction. Release when the marker crosses the mint band. If you miss it, keep holding for another pass. A cast within 2.35 metres of feeding fish gets a quicker bite and 25% more value. The feeding spot changes after landing a fish.
 5. At the bite signal, tap Hook before the countdown expires. Hold Reel to increase tension, then ease off and press again before tension drops too far. The mint zone speeds up reeling. The thin gold bar tracks progress. Avoid both red ends.
 6. Keep or release the fish. The third catch each game day earns ₹80. Sell the basket at the jetty market and purchase equipment. Upgrades apply automatically. Menu → Return to jetty instantly returns to the market and cancels a pending cast.
-7. The game saves on purchases, catch decisions, backgrounding and every 20 seconds during play. A backup is kept. Unfinished casts are discarded on reopening. An in-game day lasts 60 minutes of active play.
+7. The game saves on purchases, catch decisions, backgrounding and every two seconds while moving and every 20 seconds while stationary. A backup is kept. Unfinished casts are discarded on reopening. An in-game day lasts 60 minutes of active play.
 
 ## Explore Loktak in 0.5
 
@@ -22,15 +22,21 @@ While the rod is idle, tap Lake map. Choose one of eight stops or tap water and 
 
 The world spans about 11.6 km east to west and 22.3 km north to south, including land. Approximately 86 km² of water is modeled before adding floating vegetation. There are no loading screens between basins. The game maintains a five-by-five grid of nearby scenery sectors and interpolates elevation profiles from 117 viewpoints.
 
+## Paddle and resume in the Voyage preview
+
+Use the left stick to paddle and steer anywhere on connected water. For longer crossings tap Auto paddle and steer with horizontal drags. Pull back, tap Stop or anchor to stop. Select a destination in Lake map and tap Mark to show its bearing and distance. The gold dot shows direction only. You steer through the channels yourself. The canoe stops within five metres of the goal. Travel remains a separate instant jump.
+
+Continue restores the canoe position, heading, camera and waypoint, with the boat anchored. Moving checkpoints occur every two seconds. Anchor, menus and Android backgrounding also save. If the saved position is obstructed, the game searches nearby water first. This independently signed Voyage preview installs alongside earlier builds and starts with its own save.
+
 ## Single canoe preview
 
 The player sits on the centreline of one narrow wooden canoe. Drag forward to paddle and pull back to reverse. A sideways drag makes a sweep turn. Reduce the drag for gentler strokes. Release to glide and tap Anchor to stop. A single wake follows the hull. The raised fishing shelter and bamboo lookout near Thanga are artistic interpretations of the supplied lake photos.
 
 The GitHub Actions preview uses a separate application ID and an independent save. The v0.5 release linked above still uses the paired hulls.
 
-Tap Boat view under the map to follow the seated paddler. Swipe on the right to orbit the boat. Tap First person to return to the fishing seat. Casting temporarily brings the camera forward. After fishing, the previous view resumes. Boat view can also be combined with Menu → Lake view to inspect the hulls without the controls. The view preference resets when the game restarts.
+Tap Boat view under the map to follow the seated paddler. Swipe on the right to orbit the boat. Tap First person to return to the fishing seat. Casting temporarily brings the camera forward. After fishing, the previous view resumes. Boat view can also be combined with Menu → Lake view to inspect the hulls without the controls. The camera preference persists between sessions.
 
-The paddle follows a stroke cycle with a water entry, pull, lift and recovery. Movement and steering check the keel and both edges of the tapered hull. Loading an old save that would place a hull inside an obstacle returns you to the jetty without changing your progress.
+The paddle follows a stroke cycle with a water entry, pull, lift and recovery. Movement and steering check the keel and both edges of the tapered hull. The jetty is the fallback if no safe nearby position exists.
 
 ## Graphics in 0.3
 

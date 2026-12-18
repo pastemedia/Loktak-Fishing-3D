@@ -26,15 +26,19 @@ func near_school(end,lake):
 func sweet():
  return tension>=.26 and tension<=.72
 const SAVE="user://loktak.json"
+var loaded_save=false
+var recovered=false
 func fresh():
  data={"version":1,"money":0,"basket":[],"gear":[],"best":{},"hour":5.5,"x":6.,"z":13.,"yaw":-PI/2,"bait":0,"lang":0,"sound":true,"scale":1.,"day":1,"count":0,"weather":0}
  reset()
 func _init():
  fresh()
- for path in [SAVE,SAVE+".bak"]:
+ for path in [SAVE,SAVE+".new",SAVE+".bak"]:
   if not FileAccess.file_exists(path):continue
   var d=JSON.parse_string(FileAccess.get_file_as_string(path))
   if d is Dictionary and d.get("version")==1 and d.has_all(data.keys()):
+   loaded_save=true
+   recovered=path!=SAVE
    data=d
    data.lang=int(data.lang)
    data.bait=int(data.bait)
@@ -43,12 +47,18 @@ func _init():
 func save():
  var file=FileAccess.open(SAVE+".new",FileAccess.WRITE)
  if not file:return false
- file.store_string(JSON.stringify(data))
+ file.store_string(JSON.stringify(data,"",true,true))
+ file.flush()
+ var written=file.get_error()==OK
  file.close()
+ if not written:return false
  var dir=DirAccess.open("user://")
- if dir.file_exists("loktak.json"):
-  dir.rename("loktak.json","loktak.json.bak")
- return dir.rename("loktak.json.new","loktak.json")==OK
+ if not recovered and dir.file_exists("loktak.json"):
+  if dir.rename("loktak.json","loktak.json.bak")!=OK:return false
+ if dir.rename("loktak.json.new","loktak.json")!=OK:return false
+ recovered=false
+ loaded_save=true
+ return true
 func owns(i):
  return str(i) in data.gear
 func capacity():

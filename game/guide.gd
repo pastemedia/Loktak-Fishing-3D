@@ -54,6 +54,11 @@ func map_at(center):
  var dock=(Vector2(0,13)-g.pos())*scale_m
  var station=center+dock.limit_length(radius-8.)
  draw_rect(Rect2(station-Vector2.ONE*4,Vector2.ONE*8),GOLD)
+ if g.waypoint!=null:
+  var mark=center+((g.waypoint-g.pos())*scale_m).limit_length(radius-9.)
+  draw_circle(mark,8,INK)
+  draw_circle(mark,6,GOLD)
+  draw_circle(mark,2,INK)
  var goal=center+((g.lake.shoal-g.pos())*scale_m).limit_length(radius-6)
  if g.lake.shoal.x>-9000:
   draw_circle(goal,3.8,MINT)
@@ -89,7 +94,7 @@ func _draw():
   for i in 4:
    var a=Vector2.UP.rotated(i*PI*.5)
    draw_polyline(PackedVector2Array([pad+a*63+a.orthogonal()*7,pad+a*70,pad+a*63-a.orthogonal()*7]),PAPER,2.5,true)
-  var knob=pad+g.stick*48
+  var knob=pad+(Vector2(g.stick.x,-1).normalized() if g.cruising else g.stick)*48
   draw_circle(knob,31,Color("fff6dcbd"),true,-1,true)
   ring(knob,35,Color("fff6dc70"))
   var point=g.lake.v(g.lake.shoal,.1)

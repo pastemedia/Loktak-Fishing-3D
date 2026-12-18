@@ -1,8 +1,8 @@
 extends Node3D
 const MeshBuilder=preload("res://model.gd")
-const OFFSET=.392
+const BEAM=.436
 const LENGTH=3.15
-const SEAT=Vector3(-OFFSET,.363,-.85)
+const SEAT=Vector3(0,.363,-.85)
 const TEAL=Color("229b93")
 const PLUM=Color("703a61")
 const SKIN=Color("99522e")
@@ -19,11 +19,11 @@ var phase=0.
 var immersed=false
 var tip=Vector3.ZERO
 
-# Loft each shallow dugout through rounded cross sections. Keep the gunwale
+# Loft one shallow dugout through rounded cross sections. Keep the gunwale
 # thickness independent of the taper towards the squared stem.
 static func section(t,side):
  var z=t*LENGTH
- var width=.358-.061*t*t-.167*pow(t,6)
+ var width=BEAM-.105*t*t-.201*pow(t,6)
  var rail=.266+.036*t*t+.132*pow(t,8)
  var list=[]
  for p in [Vector2(.0,-.12),Vector2(.59,-.099),Vector2(.84,-.032),Vector2(.955,.096),Vector2(1.,rail-.009),Vector2(.985,rail)]:
@@ -61,21 +61,22 @@ static func hull():
 
 static func ties():
  var m=MeshBuilder.new()
- for z in [-3.09,3.09]:
-  for i in range(4):
-   var y=.34+.017*i
-   var a=Vector3(-OFFSET,y,z)
-   var b=Vector3(OFFSET,y+.005,z)
-   var q=Vector3.BACK*.211
-   m.tube([a-q,b-q,b+q,a+q,a-q],[.009,.009,.009,.009,.009],TEAL*m.rnd(.66,1.),7)
-  for j in range(9):
-   var x=-.06+j*.015
-   m.tube([Vector3(x,.37,z-.22),Vector3(x,.407,z-.16),Vector3(x,.41,z+.16),Vector3(x,.37,z+.22),Vector3(x,.334,z+.155),Vector3(x,.33,z-.16),Vector3(x,.37,z-.22)],[.009,.009,.009,.009,.009,.009,.009],TEAL,6)
-  m.tube([Vector3(0,.411,z),Vector3(.11,.36,z*.952),Vector3(.20,.148,z*.902),Vector3(.27,.12,z*.85),Vector3(.31,.078,z*.79)],[.011,.009,.01,.01,.009],TEAL,8)
+ # A painter secured around the raised bow, with the tail coiled inside.
+ for j in 4:
+  var z=-3.13+j*.024
+  m.tube([Vector3(-.16,.395,z),Vector3(-.16,.46,z),Vector3(.16,.46,z),Vector3(.16,.395,z),Vector3(-.16,.395,z)],[.01,.01,.01,.01,.01],TEAL,8)
+ var rope=[Vector3(.15,.43,-3.04),Vector3(.21,.29,-2.83),Vector3(.16,.106,-2.53)]
+ var sizes=[.011,.011,.011]
+ for i in 81:
+  var a=i*PI/10.
+  var r=.148-i*.0012
+  rope.append(Vector3(r*cos(a),.082,-2.35+r*sin(a)))
+  sizes.append(.01)
+ m.tube(rope,sizes,TEAL,7)
  for z in [-1.34,-.87,.39,1.45]:
   for side in [-1,1]:
    for j in 4:
-    var x=side*(.698+j*.011)
+    var x=side*(section(z/LENGTH,1)[5].x-.039+j*.011)
     m.tube([Vector3(x,.282,z-.119),Vector3(x,.337,z-.101),Vector3(x,.34,z+.101),Vector3(x,.282,z+.119)],[.006,.006,.006,.006],Color("8d653c"),6)
  return m
 
@@ -149,12 +150,12 @@ func _ready():
  timber.shader=preload("res://timber.gdshader")
  timber.set_shader_parameter("boards",preload("res://materials/rough_wood.jpg"))
  timber.set_shader_parameter("bumps",preload("res://materials/wood_normal.jpg"))
- for side in [-1,1]:
-  var boat=hull().node(self,Vector3(OFFSET*side,0,0))
-  boat.material_override=timber
+ var boat=hull().node(self)
+ boat.name="Dugout"
+ boat.material_override=timber
  var seats=MeshBuilder.new()
  for z in [-1.34,-.87,.39,1.45]:
-  seats.box(Vector3(0,.302,z),Vector3(1.69,.056,.212),Color("d29d62"))
+  seats.box(Vector3(0,.302,z),Vector3(section(z/LENGTH,1)[5].x*2+.044,.056,.212),Color("d29d62"))
  seats.node(self).material_override=timber
  ties().node(self)
  var cloth=MeshBuilder.new()
@@ -207,25 +208,50 @@ func limb(o,a,b):
  o.position=a
  o.basis=Basis(Quaternion(Vector3.FORWARD,(b-a).normalized())).scaled_local(Vector3(1,1,a.distance_to(b)))
 
-func stroke(dt,speed,behind):
- var moving=abs(speed)>.18
+var drive=0.
+var effort=0.
+var direction_sign=1.
+var sweep=0.
+var lean=0.
+
+func stop():
+ effort=0.
+ drive=0.
+ sweep=0.
+ lean=0.
+ phase=-1.15
+
+# The catch starts forward. Only a submerged blade produces thrust.
+func advance(dt,throttle,steer):
+ var demand=maxf(abs(throttle),abs(steer)*.74)
+ sweep=move_toward(sweep,steer,dt*4.5)
+ effort=move_toward(effort,demand,dt*(3.7 if demand>effort else 2.6))
+ if abs(throttle)>.04:direction_sign=sign(throttle)
+ elif demand>.05:direction_sign=1.
+ if effort>.01:
+  phase=wrapf(phase+dt*direction_sign*(2.65+2.35*effort),-PI,PI)
+ else:phase=-1.15
+ drive=smoothstep(.12,.84,cos(phase))*effort
+ lean=lerpf(lean,drive,1.-exp(-dt*7.))
+
+func stroke(behind):
+ var moving=effort>.01
  paddler.visible=behind
  paddle.visible=moving or behind
- if moving:phase=wrapf(phase+dt*sign(speed)*(2.48+abs(speed)*.45),0,TAU)
- var s=sin(phase) if moving else -.45
- var c=cos(phase) if moving else -.85
- var plunge=smoothstep(-.52,.58,c) if moving else .0
- torso.rotation=Vector3(-.08*s,-.26*s,.09*plunge)
- var upper=SEAT+Vector3(.426-.178*plunge,.688+.091*plunge,-.307+.13*s)
- var direction=Vector3(-1.,-.342-.65*plunge,.48*s).normalized()
+ var s=sin(phase)
+ var c=cos(phase)
+ var plunge=smoothstep(-.23,.76,c)*smoothstep(0.,.35,effort)
+ torso.rotation=Vector3(.125*s*effort,-.29*s*effort,.085*lean)
+ var upper=SEAT+Vector3(.33-.135*plunge,.663+.123*plunge,-.29+.155*s)
+ var direction=Vector3(-1.,-.31-.72*plunge,.54*s+.31*sweep*plunge).normalized()
  paddle.position=upper
- paddle.basis=Basis(Quaternion(Vector3.DOWN,direction))
+ paddle.basis=Basis(Quaternion(Vector3.DOWN,direction))*Basis(Vector3.UP,(1.-plunge)*1.16)
  tip=upper+direction*1.96
  immersed=moving and tip.y<0.
  splash.position=Vector3(tip.x,.034,tip.z)
  splash.emitting=immersed
  for i in 2:
-  var target=upper-SEAT+direction*(.74 if i==0 else 0.)
+  var target=upper-SEAT+direction*(.68 if i==0 else 0.)
   var shoulder=torso.basis*Vector3(-.18 if i==0 else .18,.552,-.04)
   var span=target-shoulder
   var outward=Vector3(-.85 if i==0 else .91,-.85,.52).slide(span.normalized()).normalized()

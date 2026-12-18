@@ -88,11 +88,13 @@ func run():
  tap(Vector2(114,252))
  g._process(.033)
  check(g.outside and g.craft.paddler.visible and not g.grip.visible,"rear camera and seated paddler")
+ check(g.craft.has_node("Dugout") and g.craft.SEAT.x==0.,"single centered dugout")
  var wet=false
  var dry=false
  var clears=true
  for i in 64:
-  g.craft.stroke(.033,3.4,true)
+  g.craft.advance(.033,1.,0.)
+  g.craft.stroke(true)
   if g.craft.immersed:
    wet=true
    clears=clears and g.craft.tip.x<-.8
@@ -116,6 +118,21 @@ func run():
  for j in 50:g.move(.033)
  touch(Vector2(150,380),false)
  check(g.pos().x>8 and g.stick==Vector2.ZERO,"paddle and stop")
+ var glide=g.travel
+ g.move(.1)
+ check(g.travel>0 and g.travel<glide,"releasing the stick coasts")
+ g.anchored=true
+ g.move(.1)
+ check(g.travel==0 and g.craft.effort==0,"anchor stops the stroke")
+ g.dock()
+ g.anchored=false
+ g.stick=Vector2.RIGHT
+ for j in 18:g.move(.033)
+ check(g.yaw<-PI/2 and g.craft.effort>.5,"turn with a sweep stroke")
+ g.stick=Vector2.DOWN
+ for j in 32:g.move(.033)
+ check(g.travel<0,"reverse paddle")
+ g.stick=Vector2.ZERO
  g.dock()
  for heading in [0.,1.4,-1.6,PI]:
   g.yaw=heading

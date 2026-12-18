@@ -35,7 +35,7 @@ void fragment(){
  vec2 delta=p-wake.xy;
  float stern=dot(delta,vec2(sin(wake.z),cos(wake.z)));
  float side=abs(dot(delta,vec2(cos(wake.z),-sin(wake.z))));
- float tail=abs(side-.392)-.344-max(0.,stern)*.24;
+ float tail=side-.405-max(0.,stern)*.24;
  float dip=distance(p,blade.xy);
  n+=blade.z*exp(-dip*3.)*sin(dip*35.-TIME*8.);
  float wave=exp(-abs(tail)*3.)*smoothstep(-3.,0.,stern)*(1.-smoothstep(0.,9.,stern))*wake.w*.18;

@@ -137,6 +137,7 @@ func _ready():
     pitch={"stern":-.21,"side":-.59,"stroke":-.19,"inside":-.34}[shot]
     boat_view=shot!="inside"
     travel=3. if shot=="stroke" else 0.
+    craft.effort=1. if shot=="stroke" else 0.
     craft.phase=-.38
     _process(.08)
     await RenderingServer.frame_post_draw
@@ -218,6 +219,7 @@ func restore():
  body.position=Vector3(d.x,0,d.z)
  yaw=d.yaw
  travel=0.
+ craft.stop()
  anchored=true
  look=0.
  pitch=-.15
@@ -237,6 +239,7 @@ func travel_to(p):
  yaw=-PI/2
  look=0.
  travel=0.
+ craft.stop()
  anchored=true
  pitch=-.21 if boat_view else -.15
  lake.stream(p)
@@ -248,6 +251,7 @@ func dock():
  yaw=-PI/2
  look=0.
  travel=0.
+ craft.stop()
  anchored=true
  pitch=-.15
  lake.relocate_school(pos(),yaw)
@@ -417,30 +421,29 @@ func _process(dt):
   action.stream=cue
   action.pitch_scale=1.
  audio.volume_db=-2+abs(travel)*1.1+float(d.weather==2)*5
- body.rotation=Vector3(.008*sin(clock*1.43),yaw,.019*sin(clock*1.18))
+ body.rotation=Vector3(.008*sin(clock*1.43),yaw,.013*sin(clock*1.18)+.023*craft.lean)
  body.position.y=.025*sin(clock*1.72)
  outside=fish.state==F.IDLE and (boat_view or ui.page=="home")
- craft.stroke(dt,travel,outside)
+ craft.stroke(outside)
  if outside:
   var orbit=clamp(pitch,-.88,-.074)
   camera.rotation=Vector3(orbit,look,0)
   var wide=smoothstep(.23,1.28,abs(wrapf(look,-PI,PI)))
-  var center=Vector3(-.49,1.003,-.85).lerp(Vector3(0,.38,0),wide)
-  camera.position=center+camera.basis*Vector3(-.272*(1.-wide),.09,lerp(1.64,4.45,wide))
+  var center=Vector3(0,1.003,-.85).lerp(Vector3(0,.38,0),wide)
+  camera.position=center+camera.basis*Vector3(-.32*(1.-wide),.09,lerp(1.64,4.45,wide))
  else:
-  camera.position=Vector3(-.304,1.134,.53)
+  camera.position=Vector3(0,1.134,.53)
   camera.rotation=Vector3(pitch,look,0)
  lake.update_view(body.position,clock,d.hour,d.weather)
  tackle()
  if is_instance_valid(prize):prize.rotation.y=.38*sin(clock*1.8)
 func boat_fits(center,heading):
- # Check both floats along their length so the bow cannot sweep through a bank.
+ # Sample the keel and taper the clearance at the stems.
  var forward=Vector2(-sin(heading),-cos(heading))
- var lateral=forward.orthogonal()*craft.OFFSET
- for side in [-1,1]:
-  for j in range(-3,4):
-   var sample=center+lateral*side+forward*(craft.LENGTH*j/3.)
-   if lake.blocked(sample,.35):return false
+ for j in range(-5,6):
+  var t=j/5.
+  var width=craft.BEAM-.105*t*t-.201*pow(t,6)
+  if lake.blocked(center+forward*(craft.LENGTH*t),width+.04):return false
  return true
 func move(dt):
  var key=Input.get_vector("ui_left","ui_right","ui_up","ui_down")
@@ -449,10 +452,20 @@ func move(dt):
  if fish.state!=F.IDLE:anchored=true
  if anchored:
   travel=0.
+  craft.stop()
   return
- var turn=yaw-axis.x*dt*1.22
+ var strength=axis.length()
+ if strength<.09:axis=Vector2.ZERO
+ else:axis=axis.normalized()*minf(1.,(strength-.09)/.91)
+ craft.advance(dt,-axis.y,axis.x)
+ var turn=yaw-craft.sweep*dt*(.57+1.28*craft.drive)
  if turn!=yaw and boat_fits(pos(),turn):yaw=turn
- travel=move_toward(travel,-axis.y*(5.5 if fish.owns(5) else 4.),dt*2.5)
+ var limit=(5.5 if fish.owns(5) else 4.)*(.65 if axis.y>0 else 1.)
+ if abs(axis.y)>.01:
+  var force=abs(axis.y)*(.12+craft.drive*3.3)
+  travel=move_toward(travel,-sign(axis.y)*limit,dt*force*3.4)
+ travel*=exp(-dt*(.16 if abs(axis.y)>.01 else .87))
+ if abs(travel)<.015 and axis.y==0.:travel=0.
  var velocity=Vector2(-sin(yaw),-cos(yaw))*travel+Vector2(.11,sin(clock*.21)*.13)
  var p=pos()+velocity*dt
  if not boat_fits(p,yaw):
@@ -502,7 +515,7 @@ func tackle():
  bob.position=end
  var ripple=end if active else playing_fish.position
  lake.water.set_shader_parameter("bob",Vector2(ripple.x,ripple.z) if active or playing_fish.visible else Vector2(-9000,-9000))
- lake.water.set_shader_parameter("wake",Vector4(body.position.x,body.position.z,yaw,abs(travel)))
+ lake.water.set_shader_parameter("wake",Vector4(body.position.x,body.position.z,yaw+(PI if travel<0 else 0.),abs(travel)))
  if active:
   var prev=tip
   for i in line.size():

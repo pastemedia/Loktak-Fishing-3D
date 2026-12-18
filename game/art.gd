@@ -237,3 +237,48 @@ static func angler():
   m.pole(p,p+up*.026,.222+i*.003,Color("93633a")*m.rnd(.64,1.15),.23+i*.003,18)
  m.pole(Vector3(0,.52,1.28),Vector3(0,.526,1.28),.261,Color("2c2215"),.261,20)
  return m
+
+# A small fishing shelter and raised watch platform on a floating island.
+static func phum_shelter():
+ var m=M.new()
+ var cane=Color("996338")
+ var reed=Color("b28d55")
+ var shadow=Color("473121")
+ for i in [-1,1]:
+  for z in [-1.36,1.36]:
+   m.pole(Vector3(i*2.3,-.31,z),Vector3(i*2.3,2.28,z),.071,cane,.048,7)
+  m.box(Vector3(i*2.26,1.19,0),Vector3(.09,2.,2.7),reed)
+  m.tri(Vector3(2.26*i,2.17,-1.36),Vector3(2.26*i,2.17,1.36),Vector3(2.26*i,3.31,0),reed)
+  for j in 36:
+   var x=-2.78+j*.155
+   var base=Vector3(x,3.39,0)
+   var edge=Vector3(x,m.rnd(1.94,2.09),i*m.rnd(1.89,2.))
+   var step=Vector3.RIGHT*.167
+   m.quad(base,edge,edge+step,base+step,Color("765334")*m.rnd(.74,1.2))
+   m.pole(edge,edge+Vector3(i*.015,-.105,i*.037),.044,reed,.025,4)
+  m.pole(Vector3(-2.74,2.61,i*1.19),Vector3(2.76,2.61,i*1.19),.032,cane)
+ m.box(Vector3(0,.17,.33),Vector3(4.92,.17,3.9),shadow)
+ m.box(Vector3(0,1.19,-1.33),Vector3(4.5,2.,.07),reed)
+ for j in 33:
+  var x=-2.17+j*.136
+  if abs(x+.61)<.44:continue
+  m.box(Vector3(x,1.19,1.33),Vector3(.135,2.,.08),reed*m.rnd(.68,1.05))
+ m.box(Vector3(-.61,1.14,1.12),Vector3(.97,1.88,.06),Color("201c16"))
+ for y in [.39,1.13,1.98]:
+  m.pole(Vector3(-.13,y,1.39),Vector3(2.29,y,1.39),.022,cane)
+ var tower=Vector3(3.85,0,-.39)
+ for i in [-1,1]:
+  for k in [-1,1]:
+   m.pole(tower+Vector3(i*.8,-.22,k*.8),tower+Vector3(i*.56,4.41,k*.56),.054,cane,.037,6)
+   m.pole(tower+Vector3(i*.8,.18,k*.8),tower+Vector3(-i*.63,2.83,k*.63),.032,cane,.03,5)
+   if i!=1:continue
+   var a=tower+Vector3(i*.97,4.28,k*.97)
+   m.tri(a,tower+Vector3(-i*.97,4.28,k*.97),tower+Vector3.UP*5.05,shadow)
+   m.tri(tower+Vector3(k*.97,4.28,.97),tower+Vector3(k*.97,4.28,-.97),tower+Vector3.UP*5.05,shadow)
+  m.pole(tower+Vector3(i*.28,.05,2.16),tower+Vector3(i*.28,3.2,.48),.032,cane)
+  m.pole(tower+Vector3(i*.61,3.63,-.61),tower+Vector3(i*.61,3.63,.61),.032,cane)
+ m.box(tower+Vector3.UP*2.9,Vector3(1.57,.13,1.57),cane)
+ for j in 10:
+  var p=tower+Vector3(0,.27+j*.284,2.04-j*.151)
+  m.pole(p-Vector3.RIGHT*.31,p+Vector3.RIGHT*.31,.025,reed)
+ return m

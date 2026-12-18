@@ -141,9 +141,18 @@ func patch(p,r):
 var vegetation={}
 func make_patch(p,r):
  place(3,v(p,-.11),r)
- for i in int(r*r*.56):
+ # Use existing blocked mats so the landing never obstructs a clear channel.
+ var landmark=p==Vector2(55,-8)
+ var shelter=landmark or (r>=10 and not refuge(p) and not Geometry2D.is_point_in_polygon(p,northern_marsh) and abs(hash(p))%13==0)
+ var angle=atan2(-p.x,-p.y) if landmark else float(abs(hash(p))%628)*.01
+ if shelter:place(6,v(p,.04),1.,angle)
+ var density=.66 if refuge(p) else .48
+ for i in int(r*r*density):
   var t=p+Vector2.RIGHT.rotated(rng.randf()*TAU)*sqrt(rng.randf())*r
-  place(0,v(t,.045),rng.randf_range(.52,1.56),rng.randf()*TAU)
+  if shelter and t.distance_to(p)<5.2:continue
+  var band=sin(t.x*.84+t.y*.33)*cos(t.y*.92)
+  var height=(1.04+band*.49)*rng.randf_range(.58,1.48)
+  place(0,v(t,.045),height,rng.randf()*TAU)
  if rng.randf()<.25:place(4,v(p-Vector2(r+.32,0)),1.,rng.randf()*TAU)
 func load_shore(data):
  park=polygon(data.park)
@@ -179,7 +188,11 @@ func load_sector(key):
   var d=(b-a).normalized()
   for j in range(0,ceili(a.distance_to(b)),2):
    var p=a+d*j
-   place(0,v(p,.4),rng.randf_range(1.,2.3))
+   var reeds=1.42+.39*sin(p.y*.36)+.29*sin(p.x*.87)
+   place(0,v(p,.37),reeds*rng.randf_range(.69,1.42),rng.randf()*TAU)
+   if cover==90 and j%6==0:
+    place(0,v(p+n*1.6,.46),reeds*1.41,rng.randf()*TAU)
+    if j%24==0:place(4,v(p-n*1.95),.84,rng.randf()*TAU)
    if j%8==0 and cover!=90:
     var t=p+n*rng.randf_range(10,39)
     if not shore(t):continue
@@ -216,9 +229,9 @@ func flush(root):
    mm.set_instance_transform(i,batch[key][i])
   var inst=MultiMeshInstance3D.new()
   inst.multimesh=mm
-  inst.visibility_range_end=[126,380,390,430,92,390][key.z]
+  inst.visibility_range_end=[126,380,390,430,92,390,350][key.z]
   root.add_child(inst)
-  if key.z in [1,2,3]:reflect_object(inst,180,root)
+  if key.z in [1,2,3,6]:reflect_object(inst,180,root)
   if key.z in [0,4,5]:inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
  batch.clear()
 func _ready():
@@ -267,7 +280,7 @@ func _ready():
  add_child(sea)
  var mat=M.new()
  mat.ball(Vector3.ZERO,Vector3(1,.066,1),Color("51492a"),14)
- meshes=[Art.grass().mesh(),Art.tree().mesh(),Art.hut().mesh(),mat.mesh(),Art.lotus().mesh(),Art.crown()]
+ meshes=[Art.grass().mesh(),Art.tree().mesh(),Art.hut().mesh(),mat.mesh(),Art.lotus().mesh(),Art.crown(),Art.phum_shelter().mesh()]
  meshes[2].surface_set_material(0,hut_surface)
  var grass=ShaderMaterial.new()
  grass.shader=preload("res://reeds.gdshader")

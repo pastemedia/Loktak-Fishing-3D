@@ -22,13 +22,15 @@ While the rod is idle, tap Lake map. Choose one of eight stops or tap water and 
 
 The world spans about 11.6 km east to west and 22.3 km north to south, including land. Approximately 86 km² of water is modeled before adding floating vegetation. There are no loading screens between basins. The game maintains a five-by-five grid of nearby scenery sectors and interpolates elevation profiles from 117 viewpoints.
 
-## Reference boat in 0.4
+## Single canoe preview
 
-The player craft has two narrow wooden hulls with raised square ends, crossbenches, turquoise lashings and a woven seat pad. The proportions, colour choices and paddle were interpreted from two supplied photographs. Dimensions are approximate. The photos themselves are not packaged with the game.
+The player sits on the centreline of one narrow wooden canoe. Drag forward to paddle and pull back to reverse. A sideways drag makes a sweep turn. Reduce the drag for gentler strokes. Release to glide and tap Anchor to stop. A single wake follows the hull. The raised fishing shelter and bamboo lookout near Thanga are artistic interpretations of the supplied lake photos.
+
+The GitHub Actions preview uses a separate application ID and an independent save. The v0.5 release linked above still uses the paired hulls.
 
 Tap Boat view under the map to follow the seated paddler. Swipe on the right to orbit the boat. Tap First person to return to the fishing seat. Casting temporarily brings the camera forward. After fishing, the previous view resumes. Boat view can also be combined with Menu → Lake view to inspect the hulls without the controls. The view preference resets when the game restarts.
 
-The paddle follows a stroke cycle with a water entry, pull, lift and recovery. The paired hulls leave separate wakes. Movement and steering check the full length of both hulls. Loading an old save that would place a hull inside an obstacle returns you to the jetty without changing your progress.
+The paddle follows a stroke cycle with a water entry, pull, lift and recovery. Movement and steering check the keel and both edges of the tapered hull. Loading an old save that would place a hull inside an obstacle returns you to the jetty without changing your progress.
 
 ## Graphics in 0.3
 

@@ -443,7 +443,10 @@ func boat_fits(center,heading):
  for j in range(-5,6):
   var t=j/5.
   var width=craft.BEAM-.105*t*t-.201*pow(t,6)
-  if lake.blocked(center+forward*(craft.LENGTH*t),width+.04):return false
+  var point=center+forward*(craft.LENGTH*t)
+  if lake.blocked(point,width+.04):return false
+  var edge=forward.orthogonal()*width
+  if lake.shore(point-edge) or lake.shore(point+edge):return false
  return true
 func move(dt):
  var key=Input.get_vector("ui_left","ui_right","ui_up","ui_down")

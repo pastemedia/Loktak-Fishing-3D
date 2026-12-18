@@ -36,6 +36,8 @@ func overhead():
  tilt=-1.02
  ui.screen("scenic")
 var grip
+const FishModel=preload("res://fish_model.gd")
+var creel=preload("res://creel.gd").new()
 var playing_fish
 var cue
 var preview=Vector2.ZERO
@@ -67,10 +69,11 @@ func _ready():
  grip.material_override=ShaderMaterial.new()
  grip.material_override.shader=preload("res://glove.gdshader")
  grip.material_override.set_shader_parameter("hide",preload("res://materials/leather.jpg"))
- playing_fish=Art.fish(0).node(self)
+ craft.add_child(creel)
+ playing_fish=MeshInstance3D.new()
+ playing_fish.mesh=FishModel.mesh(0)
+ add_child(playing_fish)
  playing_fish.scale=Vector3.ONE*.31
- playing_fish.material_override=ShaderMaterial.new()
- playing_fish.material_override.shader=preload("res://swim.gdshader")
  cue=sound(2)
  reel_sound=sound(3)
  bite_sound=sound(4)
@@ -127,6 +130,36 @@ func _ready():
   await get_tree().create_timer(.35).timeout
   await RenderingServer.frame_post_draw
   get_viewport().get_texture().get_image().save_png("/tmp/play.png")
+  if "--fish-shots" in OS.get_cmdline_user_args():
+   set_process(false)
+   ui.screen("basket")
+   fish.data.basket=[]
+   for n in 8:
+    fish.species=n
+    fish.price=212
+    fish.kg=1.6
+    display_catch()
+    ui.screen("catch")
+    _process(.03)
+    for j in 2:await RenderingServer.frame_post_draw
+    get_viewport().get_texture().get_image().save_png("/tmp/species%d.png"%n)
+    prize.queue_free()
+   for n in 12:
+    if n==5:fish.data.gear=["4"]
+    fish.data.basket.append([n%8,[2.7,4.8,1.72,2.,2.3,.73,.4,.94][n%8],135+n*13])
+    if n in [3,4,11]:
+     creel.fill(fish.data.basket,fish.capacity())
+     ui.screen("basket")
+     _process(.03)
+     for j in 2:await RenderingServer.frame_post_draw
+     get_viewport().get_texture().get_image().save_png("/tmp/creel%d.png"%n)
+     if n==3:
+      ui.screen("play")
+      _process(.03)
+      for j in 2:await RenderingServer.frame_post_draw
+      get_viewport().get_texture().get_image().save_png("/tmp/bow.png")
+   get_tree().quit()
+   return
   if "--wetland" in OS.get_cmdline_user_args():
    set_process(false)
    for view in ["channel","above","evening","marsh"]:
@@ -243,7 +276,15 @@ func sound(kind):
   s.loop_mode=AudioStreamWAV.LOOP_FORWARD
   s.loop_end=length
  return s
+func display_catch():
+ prize=MeshInstance3D.new()
+ prize.mesh=FishModel.mesh(fish.species)
+ prize.position=Vector3(-.66,.01,-1.54)
+ prize.scale=Vector3.ONE*.705
+ prize.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ camera.add_child(prize)
 func restore():
+ creel.fill(fish.data.basket,fish.capacity())
  cruising=false
  waypoint=null
  recenter=false
@@ -326,6 +367,7 @@ func dock():
  fish.reset()
 func save():
  if not started:return
+ creel.fill(fish.data.basket,fish.capacity())
  fish.data.x=body.position.x
  fish.data.z=body.position.z
  fish.data.yaw=yaw
@@ -356,7 +398,7 @@ func back():
    save()
    get_tree().quit()
   "play","scenic":ui.screen("pause")
-  "pause","market","atlas":play()
+  "pause","market","atlas","basket":play()
   "catch":pass
   _:ui.screen(ui.previous)
 func _input(e):
@@ -476,7 +518,8 @@ func _process(dt):
    match fish.state:
     F.STRIKE:
      if OS.get_name()=="Android":Input.vibrate_handheld(240)
-     playing_fish.mesh=Art.fish(fish.species).mesh()
+     playing_fish.mesh=FishModel.mesh(fish.species)
+     playing_fish.scale=Vector3.ONE*clampf(.195*pow(fish.kg,.31),.115,.38)
      action.stream=bite_sound
      action.play()
     F.IDLE:ui.notice(fish.reason)
@@ -485,9 +528,7 @@ func _process(dt):
      action.play()
     F.LANDED:
      lake.relocate_school(pos(),yaw+look,randf_range(-.74,.74))
-     prize=Art.fish(fish.species).node(camera,Vector3(-.57,0,-1.52))
-     prize.scale=Vector3.ONE*.74
-     prize.material_override=playing_fish.material_override
+     display_catch()
      ui.screen("catch")
   if ui.page=="play":ui.refresh()
  if fish.state==F.FIGHT and fish.reeling and ui.page=="play":
@@ -504,7 +545,10 @@ func _process(dt):
  body.position.y=.025*sin(clock*1.72)
  outside=fish.state==F.IDLE and (aerial or boat_view or ui.page=="home")
  craft.stroke(outside)
- if aerial:
+ if ui.page=="basket":
+  camera.position=creel.position+Vector3(.305,.80,.119)
+  camera.rotation=Vector3(-1.38,0,0)
+ elif aerial:
   camera.rotation=Vector3(tilt,az-yaw,0)
   camera.position=Vector3.UP*95.+camera.basis.z*46.
  elif outside:
@@ -518,7 +562,7 @@ func _process(dt):
   camera.rotation=Vector3(pitch,look,0)
  lake.update_view(body.position,clock,d.hour,d.weather,aerial)
  tackle()
- if is_instance_valid(prize):prize.rotation.y=.38*sin(clock*1.8)
+ if is_instance_valid(prize):prize.rotation=Vector3(.11*sin(clock*1.4),.29*sin(clock*1.3),.034*sin(clock*2.2))
 func boat_fits(center,heading):
  # Sample the keel and taper the clearance at the stems.
  var forward=Vector2(-sin(heading),-cos(heading))

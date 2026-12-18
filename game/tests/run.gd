@@ -209,9 +209,25 @@ func run():
  touch(p,false)
  ui.finish(true)
  check(f.value()==250,"keep")
+ check(g.creel.get_parent()==g.craft and g.creel.cargo.get_child_count()==1,"kept fish in canoe")
+ var entry=f.data.basket[0].duplicate()
+ check(g.creel.cargo.get_child(0).mesh==g.FishModel.mesh(int(entry[0]),true),"correct stored species")
+ tap(Vector2(1115,65))
+ g._process(.033)
+ check(ui.page=="basket" and g.anchored and not g.grip.visible and g.camera.rotation.x < -1.2,"tap basket for overhead inspection")
+ g.back()
+ check(ui.page=="play","leave basket")
+ f.data=F.new().data
+ g.restore()
+ check(g.creel.cargo.get_child_count()==1 and f.data.basket[0][2]==250,"restore basket from save")
+ f.state=F.LANDED
+ f.finish(false)
+ g.save()
+ check(g.creel.cargo.get_child_count()==1,"released fish not stored")
  check(g.lake.habitat(Vector2(20,22))==1 and g.lake.blocked(Vector2(25,30)) and not g.lake.blocked(Vector2(20,13)),"phumdi edge is fishable and center blocks canoe")
  ui.return_home()
  ui.sell()
+ check(g.creel.cargo.get_child_count()==0 and F.new().value()==0,"sell clears canoe and save")
  ui.buy(0)
  ui.buy(0)
  ui.buy(6)
@@ -274,6 +290,20 @@ func run():
  file.store_string("{}")
  file.close()
  check(F.new().owns(0),"backup recovery")
+ g.save()
+ check(g.creel.cargo.get_child_count()==5,"five fish in standard basket")
+ f.data.gear.append("4")
+ for i in range(5,12):
+  f.state=F.LANDED
+  f.species=i%8
+  f.kg=1.5
+  f.finish(true)
+ g.save()
+ check(g.creel.cargo.get_child_count()==12 and g.creel.capacity==12,"twelve fish in large basket")
+ for id in 8:
+  var detail=g.FishModel.mesh(id)
+  var packed=g.FishModel.mesh(id,true)
+  check(detail.get_aabb().size.x>1.8 and detail.surface_get_array_len(0)>packed.surface_get_array_len(0) and packed.surface_get_material(0).get_shader_parameter("motion")==0.,"fish detail and stationary storage "+str(id))
  # Exercise the real movement integrator across a streaming boundary.
  f.reset()
  g.play()

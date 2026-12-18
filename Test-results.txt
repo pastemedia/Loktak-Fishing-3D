@@ -25,18 +25,29 @@ OK wildlife refuge
 OK safe stop Khordak
 OK travel Khordak
 OK free travel
+OK mark northern destination without jumping
+OK clear waypoint
 OK scenic mode removes tackle and holds canoe
 OK scenic swipe rotates camera
 OK scenic tap exits
+OK aerial lake view
+OK return to water level
+OK enclosure geometry matches collision
+Enclosures 1112
 OK return restores tackle
 OK stern stops before jetty
 OK rear camera and seated paddler
+OK single centered dugout
 OK blade dips outboard and leaves water
 OK casting returns to first person
 OK boat view resumes after cast
 OK first person view toggle
 OK shore and dock
 OK paddle and stop
+OK releasing the stick coasts
+OK anchor stops the stroke
+OK turn with a sweep stroke
+OK reverse paddle
 OK map aim at heading 0.0
 OK map aim at heading 1.4
 OK map aim at heading -1.6
@@ -55,7 +66,14 @@ OK catch by managing tension
 OK new record and bonus
 OK next feeding spot in range
 OK keep
+OK kept fish in canoe
+OK correct stored species
+OK tap basket for overhead inspection
+OK leave basket
+OK restore basket from save
+OK released fish not stored
 OK phumdi edge is fishable and center blocks canoe
+OK sell clears canoe and save
 OK sale, upgrade, reject duplicate and overspend
 OK persistent progress
 OK release
@@ -70,4 +88,22 @@ OK excess tension
 OK jetty obstruction
 OK basket limit
 OK backup recovery
+OK five fish in standard basket
+OK twelve fish in large basket
+OK fish detail and stationary storage 0
+OK fish detail and stationary storage 1
+OK fish detail and stationary storage 2
+OK fish detail and stationary storage 3
+OK fish detail and stationary storage 4
+OK fish detail and stationary storage 5
+OK fish detail and stationary storage 6
+OK fish detail and stationary storage 7
+OK find open cruising reach
+OK auto paddle starts by touch
+OK paddle across sectors without using travel
+OK moving checkpoint
+OK background stops paddling
+OK reopen at exact mid-lake location and heading
+OK resume camera and destination
+OK pull back to brake
 Failures: 0

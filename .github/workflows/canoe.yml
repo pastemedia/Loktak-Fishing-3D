@@ -32,18 +32,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb mesa-vulkan-drivers imagemagick
           export LIBGL_ALWAYS_SOFTWARE=1
-          xvfb-run -a godot --path game --audio-driver Dummy --rendering-method mobile --resolution 960x540 --quit-after 120 -- --photo --wetland 2>&1 | tee /tmp/scenes.log
+          xvfb-run -a godot --path game --audio-driver Dummy --rendering-method mobile --resolution 960x540 --quit-after 120 -- --photo --fish-shots 2>&1 | tee /tmp/scenes.log
           ! grep -E 'SHADER ERROR|SCRIPT ERROR|ERROR: ' /tmp/scenes.log
-          montage /tmp/{channel,above,evening,marsh}.png -tile 2x2 -geometry 480x270+1+1 -quality 83 /tmp/scenes.jpg
+          montage /tmp/{species0,species4,bow,creel3}.png -tile 2x2 -geometry 480x270+1+1 -quality 83 /tmp/scenes.jpg
           echo "SCENES:$(base64 -w0 /tmp/scenes.jpg)"
       - uses: actions/upload-artifact@v4
         with:
-          name: Lake-views
+          name: Fish-and-basket
           path: |
-            /tmp/channel.png
-            /tmp/above.png
-            /tmp/evening.png
-            /tmp/marsh.png
+            /tmp/species*.png
+            /tmp/creel*.png
+            /tmp/bow.png
           if-no-files-found: error
       - uses: actions/setup-java@v4
         with:
@@ -71,13 +70,13 @@ jobs:
           CFG="$XDG_CONFIG_HOME/godot/editor_settings-4.7.tres"
           sed -i '/^export\/android\//d' "$CFG"
           printf 'export/android/android_sdk_path = "%s"\nexport/android/java_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\n' "$SDK" "$JAVA_HOME" "$KS" >> "$CFG"
-          sed -i 's/in.thanga.loktak"/in.thanga.loktak.wetlands"/;s/package\/name="Loktak"/package\/name="Loktak Wetlands"/;s/version\/code=5/version\/code=8/;s/version\/name="0.5"/version\/name="0.8-preview"/' game/export_presets.cfg
+          sed -i 's/in.thanga.loktak"/in.thanga.loktak.creel"/;s/package\/name="Loktak"/package\/name="Loktak Creel"/;s/version\/name="0.9"/version\/name="0.9-preview"/' game/export_presets.cfg
           godot --headless --path game --export-debug Android "$PWD/Loktak.apk"
           sh tools/icon.sh
-          mv Loktak.apk Loktak-Wetlands-preview.apk
-          sha256sum Loktak-Wetlands-preview.apk
+          mv Loktak.apk Loktak-Creel-preview.apk
+          sha256sum Loktak-Creel-preview.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Loktak-Wetlands-Android
-          path: Loktak-Wetlands-preview.apk
+          name: Loktak-Creel-Android
+          path: Loktak-Creel-preview.apk
           if-no-files-found: error

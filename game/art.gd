@@ -64,63 +64,6 @@ static func crown():
  material.set_shader_parameter("cutout",preload("res://materials/leaves_alpha.jpg"))
  mesh.surface_set_material(0,material)
  return mesh
-static func fish(id):
- var m=M.new(79+id)
- var scales=Color(["a6b9a4","92a1ac","c9b68c","d59b48","847846","999257","9fa955","686b6c"][id])
- var fin=Color(["cd6038","59576b","d47b43","bb562a","513c2a","865436","c78132","584352"][id])
- var h=[.24,.32,.215,.3,.145,.164,.27,.19][id]
- var girth=[.154,.186,.142,.18,.127,.123,.16,.156][id]
- # Cross sections along the spine form a narrow tail root, a full belly and a tapered snout.
- var points=[]
- for k in 39:
-  var u=k/38.
-  var x=lerp(-.79,.91,u)
-  var depth=.2*(1.-u)+pow(sin(PI*u),.78)*(.69+.43*u)
-  var section=[]
-  for j in 24:
-   var angle=j*TAU/24
-   var v=sin(angle)
-   var y=h*depth*v+sin(PI*u)*.016
-   var z=cos(angle)*girth*depth
-   section.append(Vector3(x,y,z))
-  points.append(section)
- for k in 38:
-  for j in 24:
-   var next=(j+1)%24
-   var v=sin((j+.5)*TAU/24)
-   var shade=scales.lerp(Color("f7efda"),smoothstep(.15,.93,-v)*.91)
-   shade=shade.lerp(Color("122e34"),smoothstep(-.04,1.,v)*.79)
-   if abs(v)<.095:shade=shade.darkened(.19)
-   if id in [4,5,6] and k%6<2 and v>.05:shade=shade.darkened(.34)
-   m.quad(points[k][j],points[k+1][j],points[k+1][next],points[k][next],shade)
- # Individual rays in the forked caudal fin and along the dorsal fin.
- for j in 24:
-  var s=(j-12.)/12
-  var b=s+1./12
-  var color=fin*(.73 if j%2 else 1.)
-  m.quad(Vector3(-.74,h*.27*s,0),Vector3(-.95-.21*s*s,s*.29,0),Vector3(-.95-.21*b*b,b*.29,0),Vector3(-.74,h*.27*b,0),color)
-  var x=-.53+j*.027
-  var y=h*(.66+.37*sin((x+.53)*2.7))
-  var tip=Vector3(x-.09,y+.165*pow((j+1.)/25,.85),0)
-  m.quad(Vector3(x,y-.08,0),tip,tip+Vector3(.028,.005,0),Vector3(x+.028,y-.08,0),color)
- for i in [-1,1]:
-  for j in 10:
-   var a=Vector3(.35,-h*.24,i*girth*.9)
-   var b=Vector3(.014+j*.013,-h*(.39+j*.082),i*girth*1.38)
-   m.tri(a,b,b+Vector3(.014,-h*.09,0),fin*(.69 if j%2 else .95))
-  var eye=Vector3(.648,h*.24,i*girth*.61)
-  m.ball(eye,Vector3(.055,.055,.025),Color("e8b65c"),12)
-  m.ball(eye+Vector3(0,0,i*.018),Vector3(.036,.036,.017),Color("0c1319"),12)
-  m.ball(eye+Vector3(.012,.013,i*.034),Vector3.ONE*.009,Color.WHITE)
-  for j in 11:
-   var a=(j-5.5)*.17
-   var b=a+.17
-   var p=Vector3(.389-.045*cos(a),h*sin(a),i*girth*.94*cos(a))
-   var q=Vector3(.389-.045*cos(b),h*sin(b),i*girth*.94*cos(b))
-   m.pole(p,q,.008,scales.darkened(.57),.008,4)
-  m.pole(Vector3(.905,-.006,0),Vector3(.754,-.019,i*girth*.43),.008,Color("54362b"))
-  if id==7:m.pole(Vector3(.82,-.01,i*.044),Vector3(.48,-.22,i*.25),.006,Color("463529"),.002)
- return m
 static func grip():
  var m=M.new()
  var hide=Color("43372c")

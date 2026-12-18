@@ -1,12 +1,20 @@
-# Loktak · Wetlands 0.8 preview
+# Loktak · Fish basket 0.9
 
 [Previous v0.5 APK](https://github.com/pastemedia/Loktak-Fishing-3D/releases/download/v0.5/Loktak-0.5.apk) · [Release notes](https://github.com/pastemedia/Loktak-Fishing-3D/releases/tag/v0.5)
 
 An offline, landscape fishing prototype for ARM64 Android. The included APK is a debug-signed test build. Android 10 or later with Vulkan is recommended. The stock export template declares API 24 as its installation minimum. No Play Store or production signing credentials are included.
 
-## Wetlands graphics preview
+## Storing fish in the canoe
 
-Download the Loktak-Wetlands-Android artifact from the [single-canoe build](https://github.com/pastemedia/Loktak-Fishing-3D/actions/workflows/canoe.yml). Extract the APK and install it on ARM64 Android. This debug preview uses its own application ID and save, separate from Voyage and the v0.5 release.
+Choose Keep after landing a fish. Tap the gold Basket counter at the upper right when the rod is idle to anchor and look into the woven bamboo basket ahead of your seat. The list shows the species, weight and sale price of each catch, with total weight and value. Use Back to resume fishing. At the jetty, Sell all empties the basket and credits the proceeds. The Large basket upgrade raises capacity from five fish to twelve.
+
+The eight species have different body profiles, markings, eyes and fins. The models in the basket use fewer triangles than those on the catch screen. Stored fish are scaled by weight within the dimensions of the basket and stacked in layers. Lengths are illustrative.
+
+The locally built APK uses the original v0.5 package and debug certificate. It cannot read the separate saves of the v0.6 through v0.8 preview apps.
+
+## Android preview and scenery
+
+Download the Loktak-Creel-Android artifact from the [single-canoe build](https://github.com/pastemedia/Loktak-Fishing-3D/actions/workflows/canoe.yml). Extract the APK and install it on ARM64 Android. This debug preview uses its own application ID and save, separate from Voyage and the v0.5 release.
 
 From the pause menu, select Aerial to survey the fishing enclosures or Lake view to look around at water level. Swipe to turn or tilt the view. Tap to return. The canoe remains anchored. The opening time for a new game is 09:09. Daylight, dusk, mist and rain change the reflected sky and appearance of the water.
 

@@ -159,6 +159,24 @@ func screen(name):
     var b=button(row[d.lang]+"      "+(t("Owned") if f.owns(i) else "₹%d"%row[2]),center-62,66+i*84,479,72,buy.bind(i),false,21)
     b.disabled=f.owns(i) or row[2]>d.money
     if b.disabled:b.add_theme_color_override("font_disabled_color",Color("a2bab5"))
+  "basket":
+   var left=center+116
+   panel(left,30,482,657,Color("082529f8"))
+   label("Fish basket",left,47,482,50,32,GOLD,true)
+   var weight=0.
+   for entry in d.basket:weight+=entry[1]
+   label("%d / %d    ·    %.2f kg    ·    ₹%d"%[d.basket.size(),f.capacity(),weight,f.value()],left,101,482,46,22,PAPER,true)
+   if d.basket.is_empty():
+    label("Keep a catch to store it here",left,305,482,60,21,PAPER,true)
+   for i in d.basket.size():
+    var entry=d.basket[i]
+    var y=155+34*i
+    if i%2==0:panel(left+19,y,444,34,Color("ffffff0d"),5)
+    label(f.stock.fish[int(entry[0])][d.lang],left+30,y,200,34,17,PAPER,true).horizontal_alignment=HORIZONTAL_ALIGNMENT_LEFT
+    label("%.2f kg"%entry[1],left+244,y,106,34,17)
+    label("₹%d"%int(entry[2]),left+353,y,100,34,17,GOLD,true)
+   label("Sell your catch at the jetty",left,562,482,36,17)
+   button("Back",left+48,602,386,63,game.play,true)
   "catch":
    var a=center+86
    panel(a,138,476,444)
@@ -212,6 +230,7 @@ func finish(keep):
  f.finish(keep)
  game.prize.queue_free()
  game.play()
+ if keep:notice("Stored in basket · Tap basket to view")
 func anchor():
  if not game.anchored:
   game.halt()
@@ -232,8 +251,8 @@ func hud():
  button("Menu",231,33,116,62,screen.bind("pause"))
  panel(362,33,280,62)
  tools.info=label("",362,33,280,62,20,PAPER,true)
- panel(right-325,33,286,62)
- tools.wallet=label("",right-325,33,286,62,20,GOLD,true)
+ tools.wallet=button("",right-325,33,286,62,screen.bind("basket"),false,20)
+ tools.wallet.add_theme_color_override("font_color",GOLD)
  tools.market=button("Market",right-201,109,162,62,screen.bind("market"))
  tools.atlas=button("Lake map",41,297,167,60,screen.bind("atlas"),false,19)
  tools.view=button("Boat view",41,227,167,60,game.swap_view,false,19)
@@ -270,6 +289,7 @@ func refresh():
  var compass=["N","NE","E","SE","S","SW","W","NW"][roundi(dir*4/PI)%8]
  tools.info.text="%02d:%02d   ·   %s   ·   %s"%[int(d.hour),int(d.hour*60)%60,compass,t(["Clear","Mist","Rain"][d.weather])]
  tools.wallet.text="₹%d    ·    %s  %d/%d"%[d.money,t("Basket"),d.basket.size(),f.capacity()]
+ tools.wallet.disabled=not idle
  tools.market.visible=idle and game.pos().distance_to(Vector2(0,13))<21.
  tools.cruise.visible=idle
  tools.cruise.text=t("Stop" if game.cruising else "Auto paddle")
